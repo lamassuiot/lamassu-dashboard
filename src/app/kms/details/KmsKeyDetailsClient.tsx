@@ -46,6 +46,8 @@ import { DateDisplay } from '@/components/shared/DateDisplay';
 import { MetadataTabContent } from '@/components/shared/details-tabs/MetadataTabContent';
 import { FormFieldError, FormValidationSummary } from '@/components/shared/FormValidationSummary';
 import { DetailPageSkeleton, TableSkeleton } from '@/components/shared/PageSkeletons';
+import { QuantumAlgorithmIcon } from '@/components/shared/QuantumAlgorithmIcon';
+import { isPqcAlgorithm } from '@/lib/pqc';
 
 interface KmsKeyDetailed {
   id: string;
@@ -659,6 +661,7 @@ export default function KmsKeyDetailsClient() {
     );
   }
 
+  const isPqcKey = isPqcAlgorithm(keyDetails.algorithm);
 
   return (
     <BreadcrumbPage
@@ -702,6 +705,7 @@ export default function KmsKeyDetailsClient() {
             <DetailHeroStat label="Cryptographic profile">
               <div className="mt-1 flex flex-wrap items-center gap-1.5">
                 <Badge variant="secondary" className="font-mono">
+                  {isPqcKey && <QuantumAlgorithmIcon className="h-3 w-3" />}
                   {keyDetails.algorithm}
                 </Badge>
                 {keyDetails.keySize && (
