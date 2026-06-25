@@ -128,18 +128,8 @@ export default function CreateKmsKeyPage() {
   }, [cryptoEngineId]);
 
   const selectedEngine = cryptoEngines.find(engine => engine.id === cryptoEngineId);
+  const keyTypeOptions = getSupportedKeyTypeOptions(selectedEngine);
   const supportedKeyTypes = getSupportedKeyTypeValues(selectedEngine);
-  const availableKeyTypeOptions = getSupportedKeyTypeOptions(selectedEngine);
-
-  useEffect(() => {
-    if (supportedKeyTypes.length === 0) {
-      return;
-    }
-
-    if (!supportedKeyTypes.includes(keyType)) {
-      setKeyType(supportedKeyTypes[0]);
-    }
-  }, [selectedEngine, keyType, supportedKeyTypes]);
 
   const handleKeyTypeChange = (value: string) => {
     setKeyType(value);
@@ -147,6 +137,13 @@ export default function CreateKmsKeyPage() {
 
   const currentKeySpecOptions = getKeySpecOptions(keyType, getKeyTypeDetails(selectedEngine, keyType));
   const keySpecLabel = getKeySpecLabel(keyType);
+
+  useEffect(() => {
+    if (supportedKeyTypes.length === 0) return;
+    if (!supportedKeyTypes.includes(keyType)) {
+      setKeyType(supportedKeyTypes[0]);
+    }
+  }, [supportedKeyTypes, keyType]);
 
   useEffect(() => {
     if (currentKeySpecOptions.length === 0) {
@@ -391,7 +388,7 @@ export default function CreateKmsKeyPage() {
                   <CryptoKeyTypeSpecFields
                     idPrefix="kms-create"
                     keyTypeValue={keyType}
-                    keyTypeOptions={availableKeyTypeOptions}
+                    keyTypeOptions={keyTypeOptions}
                     onKeyTypeChange={handleKeyTypeChange}
                     keySpecLabel={keySpecLabel}
                     keySpecValue={keySpec}
