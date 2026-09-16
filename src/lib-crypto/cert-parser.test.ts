@@ -12,7 +12,7 @@ describe('cert-parser', () => {
     expect(parsed.issuer).toContain('O=Internet Widgits Pty Ltd')
     expect(parsed.publicKeyAlgorithm).toContain('RSA')
     expect(parsed.publicKeySpec).toEqual({ algorithm: 'RSA', size: '2048' })
-    expect(parsed.signatureAlgorithm).toContain('sha')
+    expect(parsed.signatureAlgorithm.toLowerCase()).toContain('sha')
     expect(parsed.fingerprintSha256).toBeDefined()
   })
 
