@@ -8,15 +8,15 @@ import {
   AttributeTypeAndValue,
 } from "pkijs";
 import { pemToDer } from "./buffer-utils";
-import type { PublicKeyInfo, RelativeDistinguishedNames } from "pkijs";
-import { DN_ATTRIBUTE_OID_MAP, PUBLIC_KEY_ALGORITHM_OID_MAP, ecCurveOid, formatDistinguishedName, formatPublicKeyInfo, resolveSignatureAlgorithmLabel } from "./oid-labels";
+import type { RelativeDistinguishedNames } from "pkijs";
+import { DN_ATTRIBUTE_OID_MAP, formatDistinguishedName, formatPublicKeyInfo, publicKeySpec, resolveSignatureAlgorithmLabel, type PublicKeySpec } from "./oid-labels";
 import {
   RELATED_CERT_EXTENSION_OID,
   parseRelatedCertificateExtension,
   type RelatedCertificateExtension,
 } from "./related-cert-request";
 
-export { formatDistinguishedName as formatSubject, formatPublicKeyInfo } from "./oid-labels";
+export { formatDistinguishedName as formatSubject, formatPublicKeyInfo, publicKeySpec, type PublicKeySpec } from "./oid-labels";
 
 // ---------------------------------------------------------------------------
 // OID lookup tables
@@ -95,28 +95,6 @@ export function distinguishedNameFields(name: RelativeDistinguishedNames): Disti
     return values.length > 0 ? values.join(", ") : undefined;
   };
   return { cn: valuesOf("CN"), c: valuesOf("C"), st: valuesOf("ST"), l: valuesOf("L"), o: valuesOf("O"), ou: valuesOf("OU") };
-}
-
-/** Algorithm and size of a public key, in the form `KeyStrengthIndicator` takes (e.g. `RSA`/`2048`, `ECDSA`/`P-256`). */
-export interface PublicKeySpec {
-  algorithm: string;
-  size: string;
-}
-
-/** The key's algorithm and size, or undefined for an algorithm the app does not rate. */
-export function publicKeySpec(publicKeyInfo: PublicKeyInfo): PublicKeySpec | undefined {
-  const algoName = PUBLIC_KEY_ALGORITHM_OID_MAP[publicKeyInfo.algorithm.algorithmId];
-  if (algoName === "EC") {
-    const curveOid = ecCurveOid(publicKeyInfo);
-    const curve = curveOid ? PUBLIC_KEY_ALGORITHM_OID_MAP[curveOid] : undefined;
-    return curve ? { algorithm: "ECDSA", size: curve } : undefined;
-  }
-  if (algoName === "RSA" && (publicKeyInfo.parsedKey as any)?.modulus) {
-    const modulus = new Uint8Array((publicKeyInfo.parsedKey as any).modulus.valueBlock.valueHex);
-    const leadingZero = modulus[0] === 0 ? 1 : 0;
-    return { algorithm: "RSA", size: String((modulus.byteLength - leadingZero) * 8) };
-  }
-  return undefined;
 }
 
 /**

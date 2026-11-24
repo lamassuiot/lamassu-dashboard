@@ -17,6 +17,7 @@ import { cn, formatCertificateUsageLabel } from '@/lib/utils';
 import { KeyStrengthIndicator } from '@/components/shared/KeyStrengthIndicator';
 import { QuantumAlgorithmIcon } from '@/components/shared/QuantumAlgorithmIcon';
 import { RELATED_CERTIFICATE_TITLE } from '@/lib/related-certificate';
+import { ALGORITHM_FAMILY_LABELS, getAlgorithmFamily } from '@/lib/pqc';
 
 export interface DecodedCertInfo {
   subjectFields?: DistinguishedNameFields;
@@ -98,7 +99,7 @@ const FIELD_BOX_CLASS = 'flex min-h-8 min-w-0 items-center rounded-2xl bg-muted/
  * one; each gets its own placeholder so the two are not confused.
  */
 export function ReadOnlyField({ label, value, mono, className }: Readonly<{
-  label: string; value?: string; mono?: boolean; className?: string;
+  label: React.ReactNode; value?: string; mono?: boolean; className?: string;
 }>) {
   const id = useId();
   const placeholder = value === undefined ? 'Not specified' : value === '' ? 'Empty string ("")' : undefined;
@@ -245,9 +246,13 @@ const STATUS_PILL_TONES: Record<StatusPillTone, { pill: string; dot: string }> =
 };
 
 /** A tinted pill with a status dot, a title and an optional monospace detail; a notch above a badge. */
-export function StatusPill({ tone, title, detail, trailing, className, ...rest }: Readonly<{
+export function StatusPill({ tone, title, titleAttribute, lead, detail, trailing, className, ...rest }: Readonly<{
   tone: StatusPillTone;
   title: string;
+  /** Tooltip for the whole pill. */
+  titleAttribute?: string;
+  /** Bold code before the title (e.g. an algorithm family); the title then drops to normal weight. */
+  lead?: React.ReactNode;
   detail?: React.ReactNode;
   /** Shown at the right end after a divider, at full opacity (e.g. a strength meter). */
   trailing?: React.ReactNode;
@@ -257,10 +262,12 @@ export function StatusPill({ tone, title, detail, trailing, className, ...rest }
   return (
     <div
       {...rest}
+      title={titleAttribute}
       className={cn('inline-flex max-w-full items-center gap-2 rounded-lg border px-3 py-1.5 text-sm', colors.pill, className)}
     >
       <span aria-hidden className={cn('size-2 shrink-0 rounded-full', colors.dot)} />
-      <span className="shrink-0 font-medium">{title}</span>
+      {lead != null && <span className="shrink-0 font-semibold">{lead}</span>}
+      <span className={cn('shrink-0', lead == null && 'font-medium')}>{title}</span>
       {detail != null && <span className="min-w-0 truncate font-mono opacity-70">{detail}</span>}
       {trailing != null && (
         <span className="ml-1 flex shrink-0 items-center border-l border-current/20 pl-3">{trailing}</span>
@@ -294,17 +301,20 @@ function IsCaPill({ isCa, pathLenConstraint, expectCa }: Readonly<{
   );
 }
 
-/** A labelled algorithm, with the key strength meter inside when the key can be rated. */
+/** A labelled algorithm with its family (T, PQ or PQ/T), and the key strength meter inside when the key can be rated. */
 export function AlgorithmPill({ label, algorithm, spec }: Readonly<{ label: string; algorithm: string; spec?: PublicKeySpec }>) {
   const labelId = useId();
+  const family = getAlgorithmFamily(algorithm);
   return (
     <div className="space-y-1.5">
       <p id={labelId} className="text-sm leading-none font-medium">{label}</p>
       <StatusPill
         role="group"
         aria-labelledby={labelId}
-        tone="muted"
+        tone={family === 'T' ? 'muted' : 'primary'}
+        lead={family}
         title={algorithm}
+        titleAttribute={ALGORITHM_FAMILY_LABELS[family]}
         trailing={spec ? <KeyStrengthIndicator algorithm={spec.algorithm} size={spec.size} /> : undefined}
       />
     </div>

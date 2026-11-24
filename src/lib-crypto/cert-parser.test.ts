@@ -27,6 +27,7 @@ describe('cert-parser', () => {
     const parsed = await parseCertificatePemDetails(VALID_SLHDSA_CERT_PEM)
 
     expect(parsed.publicKeyAlgorithm).toBe('SLH-DSA-SHAKE-128f')
+    expect(parsed.publicKeySpec).toEqual({ algorithm: 'SLH-DSA', size: '4' })
     expect(parsed.signatureAlgorithm).toBe('SLH-DSA-SHAKE-128f')
   })
 
