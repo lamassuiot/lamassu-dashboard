@@ -17,7 +17,7 @@ window.lamassuConfig = {
     // --- Core API Endpoint ---
     // The base URL for all backend API services (CA, DMS, DevManager, etc.).
     // This should be the root of your API gateway or load balancer.
-    // Example: "https://api.yourdomain.com"    
+    // Example: "https://api.yourdomain.com"
     // LAMASSU_API: "https://lab.lamassu.io/api",
     // LAMASSU_API: "https://localhost:8443/api",
     LAMASSU_API: "http://localhost:8080/api",
@@ -31,15 +31,15 @@ window.lamassuConfig = {
     // Set to `false` to disable OIDC authentication and use a mock user for development.
     // In a production environment, this should always be `true`.
     LAMASSU_AUTH_ENABLED: true,
-  
+
     // The OIDC provider's URL. All OIDC endpoints (.well-known, authorization, token)
     // are relative to this authority.
     // Example: "https://auth.yourdomain.com/realms/your-realm"
-    LAMASSU_AUTH_AUTHORITY: "https://lab.lamassu.io/auth/realms/lamassu",
-    
+    LAMASSU_AUTH_AUTHORITY: "https://cognito-idp.eu-west-1.amazonaws.com/eu-west-1_Yf6xm642m",
+
     // The OIDC client ID registered with your provider for this frontend application.
-    LAMASSU_AUTH_CLIENT_ID: "frontend",
-      
+    LAMASSU_AUTH_CLIENT_ID: "6ljh1pbt043ccc2hg1kd4b1aja",
+
     // --- UI Customization ---
     // Set to true to enable loading of a custom footer from /public/footer.html
     LAMASSU_FOOTER_ENABLED: false,
@@ -54,12 +54,9 @@ window.lamassuConfig = {
     // Date+time format used when the "Display Time" option is enabled.
     // Default: "dd/MM/yyyy HH:mm:ss"
     DISPLAY_DATE_AND_TIME_FORMAT: "dd/MM/yyyy HH:mm:ss",
-  
+
     // A comma-separated list of available connector instances for platform integrations.
     // This allows the UI to present a list of possible integrations to the user.
     // Example: "aws.123456789012.eu-west-1,aws.987654321098.us-east-1"
-    LAMASSU_CONNECTORS: [
-      "aws.1010101010.eu-west-1"
-    ]
-  };
-  
+    LAMASSU_CONNECTORS: ["aws.1010101010.eu-west-1"],
+};
