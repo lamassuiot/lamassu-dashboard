@@ -134,7 +134,7 @@ function CaFlowCanvasInner<N extends Node>({
           onNodeMouseEnter={(_, node) => setActiveId(node.id)}
           onNodeMouseLeave={() => setActiveId(null)}
           nodeTypes={nodeTypes}
-          colorMode={isDarkMode ? 'dark' : 'light'}
+          forceColorMode={isDarkMode ? 'dark' : 'light'}
           nodesConnectable={false}
           elementsSelectable={false}
           minZoom={0.1}
