@@ -1,12 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { apiFetch, createApiHeaders } from './api-client'
+import { setActiveTenantId, TENANT_STORAGE_KEY } from '@/contexts/TenantContext'
 
 describe('api-client', () => {
   const originalConfig = (window as any).lamassuConfig
 
   afterEach(() => {
     (window as any).lamassuConfig = originalConfig
+    setActiveTenantId('TENANT-PRUEBA')
+    window.sessionStorage.removeItem(TENANT_STORAGE_KEY)
   })
 
   it('includes the Authorization header for required auth when a token is available', () => {
@@ -65,17 +68,29 @@ describe('api-client', () => {
     const requestHeaders = new Headers(init?.headers)
 
     expect(requestHeaders.has('Authorization')).toBe(false)
-    expect(requestHeaders.get('X-Tenant-ID')).toBe('PRUEBA')
+    expect(requestHeaders.get('X-Tenant-ID')).toBe('TENANT-PRUEBA')
 
     fetchSpy.mockRestore()
   })
 
-  it('includes X-Tenant-ID header with PRUEBA by default', () => {
+  it('includes X-Tenant-ID header with the default tenant', () => {
     const authHeaders = createApiHeaders()
     const publicHeaders = createApiHeaders(undefined, false)
 
-    expect(authHeaders.get('X-Tenant-ID')).toBe('PRUEBA')
-    expect(publicHeaders.get('X-Tenant-ID')).toBe('PRUEBA')
+    expect(authHeaders.get('X-Tenant-ID')).toBe('TENANT-PRUEBA')
+    expect(publicHeaders.get('X-Tenant-ID')).toBe('TENANT-PRUEBA')
+  })
+
+  it('includes the selected tenant in requests', () => {
+    setActiveTenantId('TENANT-PRUEBA2')
+
+    expect(createApiHeaders(undefined, false).get('X-Tenant-ID')).toBe('TENANT-PRUEBA2')
+  })
+
+  it('stores the selected tenant for page reloads', () => {
+    setActiveTenantId('TENANT-PRUEBA2')
+
+    expect(window.sessionStorage.getItem(TENANT_STORAGE_KEY)).toBe('TENANT-PRUEBA2')
   })
 
   it('preserves an explicitly provided X-Tenant-ID header', () => {

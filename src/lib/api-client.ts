@@ -1,6 +1,7 @@
 'use client';
 
 import { getStoredAccessToken, isAuthEnabled } from './auth-session';
+import { getActiveTenantId } from '@/contexts/TenantContext';
 
 interface ApiFetchOptions extends RequestInit {
   auth?: boolean;
@@ -25,7 +26,6 @@ const resolveAccessTokenForRequest = (auth: boolean): string | null => {
 };
 
 export const TENANT_ID_HEADER = 'X-Tenant-ID';
-export const DEFAULT_TENANT_ID = 'PRUEBA';
 
 export const createApiHeaders = (
   headers?: HeadersInit,
@@ -34,7 +34,7 @@ export const createApiHeaders = (
   const resolvedHeaders = new Headers(headers);
 
   if (!resolvedHeaders.has(TENANT_ID_HEADER)) {
-    resolvedHeaders.set(TENANT_ID_HEADER, DEFAULT_TENANT_ID);
+    resolvedHeaders.set(TENANT_ID_HEADER, getActiveTenantId());
   }
 
   if (!auth) {

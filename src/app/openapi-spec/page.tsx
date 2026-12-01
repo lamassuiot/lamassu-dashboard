@@ -6,13 +6,15 @@ import { useTheme } from '@/contexts/ThemeContext'
 import { get_KMS_API_PUBLIC_URL, get_CA_API_PUBLIC_URL, get_VA_CORE_API_PUBLIC_URL, get_DMS_MANAGER_API_PUBLIC_URL, get_DEV_MANAGER_API_PUBLIC_URL, get_ALERTS_API_PUBLIC_URL, get_AUTHZ_API_PUBLIC_URL } from '@/lib/api-domains';
 import { useAuth } from '@/contexts/AuthContext';
 import { Breadcrumbs } from '@/components/ui/breadcrumbs';
-import { DEFAULT_TENANT_ID, TENANT_ID_HEADER } from '@/lib/api-client';
+import { TENANT_ID_HEADER } from '@/lib/api-client';
+import { useTenant } from '@/contexts/TenantContext';
 
 
 
 function App() {
   const { isDarkMode } = useTheme();
   const { user } = useAuth();
+  const { tenantId } = useTenant();
   const servicesToCheck = [
     { title: 'KMS Service', slug: 'kms', url: `${get_KMS_API_PUBLIC_URL()}/openapi` },
     { title: 'CA Service', slug: 'ca', url: `${get_CA_API_PUBLIC_URL()}/openapi` },
@@ -39,14 +41,14 @@ function App() {
             hideDarkModeToggle: true,
             theme: "kepler",
             onBeforeRequest: ({ request }) => {
-              request.headers.set(TENANT_ID_HEADER, DEFAULT_TENANT_ID);
+              request.headers.set(TENANT_ID_HEADER, tenantId);
               if (user?.access_token) {
                 request.headers.set('Authorization', `Bearer ${user.access_token}`);
               }
             },
             fetch: (input, init) => {
               const headers = new Headers((init as RequestInit | undefined)?.headers);
-              headers.set(TENANT_ID_HEADER, DEFAULT_TENANT_ID);
+              headers.set(TENANT_ID_HEADER, tenantId);
               if (user?.access_token) {
                 headers.set('Authorization', `Bearer ${user.access_token}`);
               }

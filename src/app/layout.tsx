@@ -74,6 +74,8 @@ import { InitializationWizard } from '@/components/home/InitializationWizard';
 import { fetchCaStatsSummary } from '@/lib/ca-data';
 import { cn } from "@/lib/utils";
 import { UIPreferencesProvider } from '@/contexts/UIPreferencesContext';
+import { TenantProvider, useTenant, TENANT_OPTIONS, isTenantId } from '@/contexts/TenantContext';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 
 type DecodedClaims = Record<string, unknown>;
@@ -287,6 +289,7 @@ interface MainLayoutContentProps {
 
 const MainLayoutContent = ({ children, isWizardMode, globalCapabilities, matchedPrincipalIds }: MainLayoutContentProps) => {
   const { user, logout } = useAuth();
+  const { tenantId, setTenantId } = useTenant();
   const { mode: identifierMode, toggleMode: toggleIdentifierMode, displayTime, toggleDisplayTime } = useIdentifierDisplay();
   const {
     fontFamily,
@@ -436,7 +439,7 @@ const MainLayoutContent = ({ children, isWizardMode, globalCapabilities, matched
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="flex items-center gap-2 p-1 h-auto text-header-foreground hover:bg-header/80 hover:text-header-foreground">
-                  <span className='hidden sm:inline'>{user?.profile.name || user?.profile.email}</span>
+                  <span className='hidden sm:inline'>{user?.profile.name || user?.profile.email} / {tenantId}</span>
                   {user?.profile.picture && !avatarError ? (
                     <Image
                       src={user.profile.picture}
@@ -464,6 +467,28 @@ const MainLayoutContent = ({ children, isWizardMode, globalCapabilities, matched
                     </p>
                   </div>
                 </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <div className="px-2 py-2">
+                  <div className="flex items-center justify-between gap-3">
+                    <Label htmlFor="tenant-selector" className="text-sm cursor-pointer">
+                      Tenant
+                    </Label>
+                    <Select value={tenantId} onValueChange={value => {
+                      if (isTenantId(value)) {
+                        setTenantId(value);
+                      }
+                    }}>
+                      <SelectTrigger id="tenant-selector" aria-label="Select tenant" className="w-36">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {TENANT_OPTIONS.map(option => (
+                          <SelectItem key={option} value={option}>{option}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
                 <DropdownMenuSeparator />
                 <div className="px-2 py-2">
                   <div className="flex items-center justify-between">
@@ -831,6 +856,7 @@ const MainLayoutContent = ({ children, isWizardMode, globalCapabilities, matched
 
 const InnerLayout = ({ children }: { children: React.ReactNode }) => {
   const { isLoading: authIsLoading, isLoggedIn, user, logout } = useAuth();
+  const { tenantId } = useTenant();
   const [clientMounted, setClientMounted] = React.useState(false);
   const pathname = usePathname();
   const authenticatedAppKey = isLoggedIn
@@ -951,10 +977,10 @@ const InnerLayout = ({ children }: { children: React.ReactNode }) => {
   };
 
   if (isWizardMode) {
-    return <MainLayoutContent key={`${authenticatedAppKey}:wizard`} isWizardMode={true} {...capabilityProps}><InitializationWizard /></MainLayoutContent>;
+    return <MainLayoutContent key={`${authenticatedAppKey}:${tenantId}:wizard`} isWizardMode={true} {...capabilityProps}><InitializationWizard /></MainLayoutContent>;
   }
 
-  return <MainLayoutContent key={authenticatedAppKey} {...capabilityProps}>{children}</MainLayoutContent>;
+  return <MainLayoutContent key={`${authenticatedAppKey}:${tenantId}`} {...capabilityProps}>{children}</MainLayoutContent>;
 };
 
 
@@ -963,14 +989,16 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <ConfigProvider>
       <AuthProvider>
         <ThemeProvider>
-          <UIPreferencesProvider>
-            <IdentifierDisplayProvider>
-              <React.Suspense fallback={<LoadingState />}>
-                <InnerLayout>{children}</InnerLayout>
-              </React.Suspense>
-              <ThemedToaster offset={{ top: 40 }} />
-            </IdentifierDisplayProvider>
-          </UIPreferencesProvider>
+          <TenantProvider>
+            <UIPreferencesProvider>
+              <IdentifierDisplayProvider>
+                <React.Suspense fallback={<LoadingState />}>
+                  <InnerLayout>{children}</InnerLayout>
+                </React.Suspense>
+                <ThemedToaster offset={{ top: 40 }} />
+              </IdentifierDisplayProvider>
+            </UIPreferencesProvider>
+          </TenantProvider>
         </ThemeProvider>
       </AuthProvider>
     </ConfigProvider>

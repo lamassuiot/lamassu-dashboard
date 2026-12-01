@@ -84,7 +84,7 @@ pnpm exec cucumber-js --config e2e/cucumber.mjs --tags "@smoke or @issuance-prof
 ```
 
 Available tags are `@acceptance`, `@smoke`, `@issuance-profile`,
-`@certificate-authority`, and `@issued-certificate`.
+`@certificate-authority`, `@issued-certificate`, and `@multitenant`.
 
 To validate feature and step discovery without opening a browser:
 
