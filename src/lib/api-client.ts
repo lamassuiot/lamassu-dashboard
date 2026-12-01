@@ -24,11 +24,18 @@ const resolveAccessTokenForRequest = (auth: boolean): string | null => {
   return accessToken;
 };
 
+export const TENANT_ID_HEADER = 'X-Tenant-ID';
+export const DEFAULT_TENANT_ID = 'PRUEBA';
+
 export const createApiHeaders = (
   headers?: HeadersInit,
   auth = true,
 ): Headers => {
   const resolvedHeaders = new Headers(headers);
+
+  if (!resolvedHeaders.has(TENANT_ID_HEADER)) {
+    resolvedHeaders.set(TENANT_ID_HEADER, DEFAULT_TENANT_ID);
+  }
 
   if (!auth) {
     return resolvedHeaders;

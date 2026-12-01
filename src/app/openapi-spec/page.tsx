@@ -6,6 +6,7 @@ import { useTheme } from '@/contexts/ThemeContext'
 import { get_KMS_API_PUBLIC_URL, get_CA_API_PUBLIC_URL, get_VA_CORE_API_PUBLIC_URL, get_DMS_MANAGER_API_PUBLIC_URL, get_DEV_MANAGER_API_PUBLIC_URL, get_ALERTS_API_PUBLIC_URL, get_AUTHZ_API_PUBLIC_URL } from '@/lib/api-domains';
 import { useAuth } from '@/contexts/AuthContext';
 import { Breadcrumbs } from '@/components/ui/breadcrumbs';
+import { DEFAULT_TENANT_ID, TENANT_ID_HEADER } from '@/lib/api-client';
 
 
 
@@ -38,12 +39,14 @@ function App() {
             hideDarkModeToggle: true,
             theme: "kepler",
             onBeforeRequest: ({ request }) => {
+              request.headers.set(TENANT_ID_HEADER, DEFAULT_TENANT_ID);
               if (user?.access_token) {
                 request.headers.set('Authorization', `Bearer ${user.access_token}`);
               }
             },
             fetch: (input, init) => {
               const headers = new Headers((init as RequestInit | undefined)?.headers);
+              headers.set(TENANT_ID_HEADER, DEFAULT_TENANT_ID);
               if (user?.access_token) {
                 headers.set('Authorization', `Bearer ${user.access_token}`);
               }

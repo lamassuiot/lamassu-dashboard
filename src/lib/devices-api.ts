@@ -1,7 +1,7 @@
 
 // src/lib/devices-api.ts
 import { get_DEV_MANAGER_API_BASE_URL, handleApiError } from './api-domains';
-import { apiFetch } from './api-client';
+import { apiFetch, createApiHeaders } from './api-client';
 
 // Interfaces based on usage in components
 export interface ApiDeviceIdentity {
@@ -132,7 +132,7 @@ export async function fetchDeviceEventsPaginated({
 
   const url = `${get_DEV_MANAGER_API_BASE_URL()}/devices/${deviceId}/events${params.toString() ? `?${params.toString()}` : ''}`;
   const response = await fetch(url, {
-    headers: { 'Authorization': `Bearer ${accessToken}` },
+    headers: createApiHeaders({ 'Authorization': `Bearer ${accessToken}` }, false),
   });
 
   const data = await handleApiError(response, `Failed to fetch events for device ${deviceId}`);
@@ -368,10 +368,10 @@ export function subscribeToDeviceEventsSSE({
         }
 
         const response = await fetch(url, {
-          headers: {
+          headers: createApiHeaders({
             'Authorization': `Bearer ${token}`,
             'Accept': 'text/event-stream',
-          },
+          }, false),
           signal: controller.signal,
         });
 

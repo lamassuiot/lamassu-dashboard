@@ -65,7 +65,22 @@ describe('api-client', () => {
     const requestHeaders = new Headers(init?.headers)
 
     expect(requestHeaders.has('Authorization')).toBe(false)
+    expect(requestHeaders.get('X-Tenant-ID')).toBe('PRUEBA')
 
     fetchSpy.mockRestore()
+  })
+
+  it('includes X-Tenant-ID header with PRUEBA by default', () => {
+    const authHeaders = createApiHeaders()
+    const publicHeaders = createApiHeaders(undefined, false)
+
+    expect(authHeaders.get('X-Tenant-ID')).toBe('PRUEBA')
+    expect(publicHeaders.get('X-Tenant-ID')).toBe('PRUEBA')
+  })
+
+  it('preserves an explicitly provided X-Tenant-ID header', () => {
+    const headers = createApiHeaders({ 'X-Tenant-ID': 'CUSTOM' }, false)
+
+    expect(headers.get('X-Tenant-ID')).toBe('CUSTOM')
   })
 })
