@@ -2,5 +2,11 @@
     "IDX.aI.enableInlineCompletion": true,
     "IDX.aI.enableCodebaseIndexing": true,
     "editor.codeActionsOnSave": {
-    }
+    },
+    "cucumber.glue": [
+        "e2e/steps/**/*.mjs"
+    ],
+    "cucumber.features": [
+        "e2e/features/**/*.feature"
+    ]
 }
