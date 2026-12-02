@@ -76,4 +76,12 @@ Then('the issued certificate should be created', async function () {
   await this.page.waitForURL(/\/certificates\/?$/, { timeout: 60_000 });
   await this.page.getByRole('heading', { name: 'Issued Certificates', exact: true }).waitFor({ state: 'visible' });
   await this.page.getByText(this.commonName, { exact: true }).waitFor({ state: 'visible' });
+
+  const certificateDetailsButton = this.page.getByTitle(`View details for ${this.commonName}`);
+  await certificateDetailsButton.click();
+  await this.page.waitForURL(/\/certificates\/details\?certificateId=/, { timeout: 60_000 });
+  this.certificateDetailsPath = new URL(this.page.url()).pathname + new URL(this.page.url()).search;
+  this.certificateSerialNumber = new URL(this.page.url()).searchParams.get('certificateId');
+  await this.page.goBack({ waitUntil: 'domcontentloaded' });
+  await this.page.getByRole('heading', { name: 'Issued Certificates', exact: true }).waitFor({ state: 'visible' });
 });

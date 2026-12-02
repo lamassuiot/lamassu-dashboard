@@ -10,6 +10,8 @@ Set the following environment variables before running the tests:
 export E2E_BASE_URL=http://localhost:9002
 export E2E_USERNAME='test-user'
 export E2E_PASSWORD='test-password'
+export E2E_USERNAME_B='second-test-user'
+export E2E_PASSWORD_B='second-test-password'
 pnpm exec playwright install chromium
 pnpm test:e2e
 ```

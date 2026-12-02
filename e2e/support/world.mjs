@@ -16,6 +16,7 @@ export class DashboardWorld extends World {
   }
 
   async stopBrowser() {
+    await this.userBContext?.close();
     await this.context?.close();
     await this.browser?.close();
   }
