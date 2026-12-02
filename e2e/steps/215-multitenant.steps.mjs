@@ -113,11 +113,7 @@ When("the second configured user opens the dashboard", async function () {
     await loginWithCredentials(this.userBPage, baseUrl, username, password);
 });
 
-When("the second user switches to tenant {string}", async function (tenantId) {
-    await switchToTenant(this.userBPage, tenantId);
-});
-
-Then("the second user cannot access the first user's resources", { timeout: 75_000 }, async function () {
+Then("the second user cannot access the first user's resources through tenant {string}", { timeout: 75_000 }, async function (tenantId) {
     await assertResourceIsNotListed(this.userBPage, this.baseUrl, "/signing-profiles", "Issuance Profiles", this.profileName);
     await assertResourceIsNotListed(this.userBPage, this.baseUrl, "/certificate-authorities", "Certification Authorities", this.caName);
     await assertResourceIsNotListed(this.userBPage, this.baseUrl, "/certificates", "Issued Certificates", this.commonName);
@@ -127,4 +123,9 @@ Then("the second user cannot access the first user's resources", { timeout: 75_0
         .getByRole("alert")
         .getByText("Error Loading Data", { exact: true })
         .waitFor({ state: "visible" });
+
+    assertTenantRequestDenied(
+        await requestCertificateForTenant(this.userBPage, tenantId, this.certificateSerialNumber, "GET"),
+        "View details through an unauthorized tenant",
+    );
 });
