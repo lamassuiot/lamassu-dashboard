@@ -13,7 +13,6 @@ export {
 	ConsoleRouter,
 	DATA_DISK_NAME,
 	DEFAULT_MEMORY_FALLBACK_MIB,
-	DEFAULT_WISP_SERVERS,
 	Kernel,
 	KernelInstance,
 	NetStack,
