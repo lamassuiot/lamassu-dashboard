@@ -79,7 +79,7 @@ The page URL is neither read nor written. Upstream lets URL parameters (`?wisp=`
 
 ## Wisp default
 
-`LAMASSU_TERMINAL_WISP_URL` reaches `readConfig()` as `defaults.wisp` and applies when no saved setting names `wisp` or `net`. The Options UI cannot save an empty `wisp` (`nextSettings()` drops custom servers left empty), but a hand-edited `kw.settings` could hold one: an empty value counts as unset, so the operator's default still applies (it is not a way to switch upstream's servers back on; `wisp=0` or Network Off disables the network). Servers that came from the default show as the default in Options and are never saved by Reboot, so a later change of `LAMASSU_TERMINAL_WISP_URL` reaches every browser.
+`LAMASSU_TERMINAL_WISP_URL` reaches `readConfig()` as `defaults.wisp` and applies when no saved setting names `wisp` or `net`. The Options UI cannot save an empty `wisp` (`nextSettings()` drops custom servers left empty), but a hand-edited `kw.settings` could hold one: an empty value counts as unset, so the operator's default still applies. If there is no default or saved endpoint, the guest boots without networking. `wisp=0` or Network Off explicitly disables networking. Servers that came from the default show as the default in Options and are never saved by Reboot, so a later change of `LAMASSU_TERMINAL_WISP_URL` reaches every browser.
 
 ## URLs and the dashboard's base
 

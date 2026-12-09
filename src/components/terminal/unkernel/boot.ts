@@ -632,7 +632,7 @@ export function start(root: HTMLElement): Boot {
 
 	// --- the suspended session (session.ts) ------------------------------------------
 	const resumeRequested = takeResumeRequest();
-	const sessionDevices = (): SessionDevices => ({ net: cfg.net, data: cfg.data });
+	const sessionDevices = (): SessionDevices => ({ net: cfg.net && !!cfg.wisp?.length, data: cfg.data });
 	const ago = (t: number) => {
 		const m = Math.round((Date.now() - t) / 60000);
 		return m < 1 ? "just now" : m < 120 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`;

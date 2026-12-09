@@ -21,7 +21,6 @@ const runtimeNames = [
 	"gzipBlob",
 	"NetStack",
 	"wispBackend",
-	"DEFAULT_WISP_SERVERS",
 	"autoMemoryMiB",
 	"DEFAULT_MEMORY_FALLBACK_MIB",
 	"webCpuBlocker",

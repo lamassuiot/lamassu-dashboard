@@ -115,7 +115,6 @@ vi.mock("./sdk.ts", () => {
     WorkerKernel,
     DATA_DISK_NAME: "kwdata",
     DEFAULT_MEMORY_FALLBACK_MIB: [256, 128],
-    DEFAULT_WISP_SERVERS: ["wss://wisp.default/"],
     NetStack: class {},
     wispBackend: vi.fn(() => ({})),
     autoMemoryMiB: () => ({ mib: 256, why: "test" }),
