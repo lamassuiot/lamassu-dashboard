@@ -45,3 +45,25 @@ describe('layoutTree', () => {
     expect(positions.get('narrow')!.x - positions.get('w3')!.x).toBeGreaterThanOrEqual(options.nodeWidth + options.gapX)
   })
 })
+
+describe('layoutTree with nodes of different sizes', () => {
+  it('makes a row as tall as its tallest node and centres the others in it', () => {
+    const tall: TreeLayoutNode = { id: 'tall', height: 100 }
+    const positions = layoutTree([node('r', tall, node('short'))], options)
+
+    expect(positions.get('tall')!.y).toBe(options.nodeHeight + options.gapY)
+    expect(positions.get('short')!.y).toBe(options.nodeHeight + options.gapY + (100 - options.nodeHeight) / 2)
+  })
+
+  it('stacks the next row below the tallest node of the previous one', () => {
+    const positions = layoutTree([node('r', { id: 'tall', height: 100, children: [node('g')] })], options)
+
+    expect(positions.get('g')!.y).toBe(options.nodeHeight + options.gapY + 100 + options.gapY)
+  })
+
+  it('gives a wide node a slot as wide as itself', () => {
+    const positions = layoutTree([{ id: 'wide', width: 300 }, node('b')], options)
+
+    expect(positions.get('b')!.x).toBe(300 + options.rootGapX)
+  })
+})

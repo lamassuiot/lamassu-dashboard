@@ -30,5 +30,5 @@ export function buildCertificateKmsKeyUri(cert: Pick<CertificateData, 'hasPrivat
 /** Route to the KMS key details page for a URI/key id, or null when there is none. */
 export function kmsKeyDetailsHref(keyIdOrUri: string | null | undefined): string | null {
   if (!keyIdOrUri) return null;
-  return `/kms/keys/details?keyId=${encodeURIComponent(keyIdOrUri)}`;
+  return `/kms/details?keyId=${encodeURIComponent(keyIdOrUri)}`;
 }

@@ -6,11 +6,12 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSearchParams, useRouter } from '@/lib/router';
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger, pageTabsListClass, pageTabsTriggerClass } from "@/components/ui/tabs";
-import { ArrowLeft, KeyRound, Info, FileText, ShieldCheck, FileSignature, Loader2, AlertTriangle, PenTool, X as XIcon, Lock, Edit, Trash2 } from "lucide-react";
+import { ArrowLeft, KeyRound, Info, Code2, ShieldCheck, FileSignature, Loader2, AlertTriangle, PenTool, X as XIcon, Layers, Save, Trash2 } from "lucide-react";
 import { sileo } from '@/lib/toast';
 import { KmsPublicKeyPemTabContent } from '@/components/kms/details/KmsPublicKeyPemTabContent';
+import type { PublicKeySpec } from '@/lib-crypto';
+import { AlgorithmPill, ReadOnlyField, Section } from '@/components/shared/DecodedCertificateSections';
 import { Separator } from '@/components/ui/separator';
 import { Label } from '@/components/ui/label';
 import { fetchIssuedCertificate } from '@/lib/issued-certificate-data';
@@ -61,11 +62,11 @@ interface KmsKeyDetailed {
 }
 
 const signatureAlgorithms = [...SIGNATURE_ALGORITHMS];
+const normalizeTab = (tab: string | null) => (!tab || tab === 'overview' ? 'information' : tab);
 
 const KMS_KEY_CRUMBS = [
   { label: 'Home', href: '/' },
-  { label: 'KMS' },
-  { label: 'Keys', href: '/kms/keys' },
+  { label: 'KMS Keys', href: '/kms' },
 ];
 
 export default function KmsKeyDetailsClient() {
@@ -79,7 +80,7 @@ export default function KmsKeyDetailsClient() {
   const [error, setError] = useState<string | null>(null);
 
   const tabFromQuery = searchParams.get('tab');
-  const [activeTab, setActiveTab] = useState<string>(tabFromQuery || 'overview');
+  const [activeTab, setActiveTab] = useState<string>(normalizeTab(tabFromQuery));
 
   // State for Sign Tab
   const [isSigning, setIsSigning] = useState(false);
@@ -158,13 +159,11 @@ export default function KmsKeyDetailsClient() {
   // Aliases management state
   const [keyAliases, setKeyAliases] = useState<string[]>([]);
   const [originalAliases, setOriginalAliases] = useState<string[]>([]); // Track original state
-  const [isEditingAliases, setIsEditingAliases] = useState(false);
   const [isSavingAliases, setIsSavingAliases] = useState(false);
 
   // Tags management state
   const [keyTags, setKeyTags] = useState<string[]>([]);
   const [originalTags, setOriginalTags] = useState<string[]>([]); // Track original state
-  const [isEditingTags, setIsEditingTags] = useState(false);
   const [isSavingTags, setIsSavingTags] = useState(false);
 
   const cryptoEngine = useMemo(() => {
@@ -245,109 +244,51 @@ export default function KmsKeyDetailsClient() {
     }
   };
 
-  // --- Alias Management Handlers ---
+  // --- Aliases and tags: edited in place, saved with their Save button. ---
+  const sameList = (a: string[], b: string[]) => a.length === b.length && a.every(v => b.includes(v));
+  const aliasesDirty = !sameList(keyAliases, originalAliases);
+  const tagsDirty = !sameList(keyTags, originalTags);
+
   const handleSaveAliases = async () => {
-    if (!keyDetails ) return;
+    if (!keyDetails || !aliasesDirty) return;
+    const removed = originalAliases
+      .map((alias, index) => ({ alias, index }))
+      .filter(({ alias }) => !keyAliases.includes(alias))
+      // Remove from the end, so each index still points at its alias.
+      .sort((a, b) => b.index - a.index);
+    const patches: PatchOperation[] = [
+      ...removed.map(({ index }) => ({ op: 'remove' as const, path: `/${index}` })),
+      // Append after the removals, at explicit indexes.
+      ...keyAliases
+        .filter(alias => !originalAliases.includes(alias))
+        .map((alias, k) => ({ op: 'add' as const, path: `/${originalAliases.length - removed.length + k}`, value: alias })),
+    ];
 
     setIsSavingAliases(true);
     try {
-      // Build patch operations based on changes
-      const patches: PatchOperation[] = [];
-      
-      // Find removed aliases
-      originalAliases.forEach((alias, index) => {
-        if (!keyAliases.includes(alias)) {
-          patches.push({
-            op: 'remove',
-            path: `/${index}`
-          });
-        }
-      });
-      
-      // Find added aliases
-      keyAliases.forEach((alias, index) => {
-        if (!originalAliases.includes(alias)) {
-          patches.push({
-            op: 'add',
-            path: `/${index}`,
-            value: alias
-          });
-        }
-      });
-      
-      // If no changes, just exit edit mode
-      if (patches.length === 0) {
-        setIsEditingAliases(false);
-        return;
-      }
-
       await updateKeyAliases(keyDetails.id, patches);
-      
-      // Update original aliases to match current state
-      setOriginalAliases([...keyAliases]);
-      
-      sileo.success({
-        title: "Aliases Updated",
-        description: "Key aliases have been successfully updated."
-      });
-      setIsEditingAliases(false);
-    } catch (error: any) {
-      sileo.error({
-        title: "Update Failed",
-        description: error.message || "Failed to update aliases."
-      });
+      setOriginalAliases(keyAliases);
+      sileo.success({ title: 'Aliases saved' });
+    } catch (error: unknown) {
+      sileo.error({ title: 'Aliases not saved', description: error instanceof Error ? error.message : 'Failed to update aliases.' });
     } finally {
       setIsSavingAliases(false);
     }
   };
 
-  const handleCancelEditAliases = () => {
-    // Restore original aliases
-    setKeyAliases([...originalAliases]);
-    setIsEditingAliases(false);
-  };
-
-  // --- Tags Management Handlers ---
   const handleSaveTags = async () => {
-    if (!keyDetails ) return;
-
+    if (!keyDetails || !tagsDirty) return;
     setIsSavingTags(true);
     try {
-      // Check if there are changes
-      const hasChanges = JSON.stringify(keyTags.sort()) !== JSON.stringify(originalTags.sort());
-      
-      if (!hasChanges) {
-        setIsEditingTags(false);
-        return;
-      }
-
       await updateKeyTags(keyDetails.id, keyTags);
-      
-      // Update original tags to match current state
-      setOriginalTags([...keyTags]);
-      
-      // Update keyDetails to reflect the change
+      setOriginalTags(keyTags);
       setKeyDetails(prev => prev ? { ...prev, tags: keyTags } : null);
-      
-      sileo.success({
-        title: "Tags Updated",
-        description: "Key tags have been successfully updated."
-      });
-      setIsEditingTags(false);
-    } catch (error: any) {
-      sileo.error({
-        title: "Update Failed",
-        description: error.message || "Failed to update tags."
-      });
+      sileo.success({ title: 'Tags saved' });
+    } catch (error: unknown) {
+      sileo.error({ title: 'Tags not saved', description: error instanceof Error ? error.message : 'Failed to update tags.' });
     } finally {
       setIsSavingTags(false);
     }
-  };
-
-  const handleCancelEditTags = () => {
-    // Restore original tags
-    setKeyTags([...originalTags]);
-    setIsEditingTags(false);
   };
 
   const handleUpdateMetadata = async (itemId: string, patchOperations: PatchOperation[]) => {
@@ -471,7 +412,7 @@ export default function KmsKeyDetailsClient() {
 
   useEffect(() => {
     const currentTab = searchParams.get('tab');
-    handleTabChange(currentTab || 'overview');
+    handleTabChange(normalizeTab(currentTab));
   }, [searchParams, handleTabChange]);
 
   useEffect(() => {
@@ -703,7 +644,7 @@ export default function KmsKeyDetailsClient() {
         <div className="w-full space-y-6 flex flex-col items-center justify-center py-10">
           <KeyRound className="h-12 w-12 text-muted-foreground" />
           <p className="text-muted-foreground">KMS Key with ID "{keyId || 'Unknown'}" not found.</p>
-          <Button variant="secondary" onClick={() => router.push('/kms/keys')} className="mt-4">
+          <Button variant="secondary" onClick={() => router.push('/kms')} className="mt-4">
             <ArrowLeft className="mr-2 h-4 w-4" /> Back to KMS Keys
           </Button>
         </div>
@@ -771,36 +712,8 @@ export default function KmsKeyDetailsClient() {
                 : <span className="text-muted-foreground">Unknown</span>}
             </DetailHeroStat>
 
-            <DetailHeroStat label="Inventory">
-              {boundCertificateResources.length === 0 ? (
-                <span className="text-xs text-muted-foreground">No linked certs</span>
-              ) : (
-                (() => {
-                  const maxVisible = 3;
-                  const visibleResources = boundCertificateResources.slice(0, maxVisible);
-                  const remainingCount = boundCertificateResources.length - maxVisible;
-                  return (
-                    <div className="flex items-center gap-2">
-                      <p className="font-semibold tabular-nums">{boundCertificateResources.length}</p>
-                      <AvatarGroup>
-                        {visibleResources.map((resource, idx) => {
-                          const label = resource.resource_type.charAt(0).toUpperCase();
-                          return (
-                            <Avatar key={idx} title={`${resource.resource_type}: ${resource.resource_id}`}>
-                              <AvatarFallback className="bg-primary text-secondary">
-                                {label}
-                              </AvatarFallback>
-                            </Avatar>
-                          );
-                        })}
-                        {remainingCount > 0 && (
-                          <AvatarGroupCount>+{remainingCount}</AvatarGroupCount>
-                        )}
-                      </AvatarGroup>
-                    </div>
-                  );
-                })()
-              )}
+            <DetailHeroStat label="Linked certificates">
+              <span className="whitespace-nowrap">{boundCertificateResources.length} certificate{boundCertificateResources.length !== 1 ? 's' : ''}</span>
             </DetailHeroStat>
           </>
         }
@@ -810,11 +723,11 @@ export default function KmsKeyDetailsClient() {
         <div className="border-b overflow-x-auto overflow-y-hidden">
           <TabsList className={cn(pageTabsListClass, "min-w-max")}>
             {([
-              { value: 'overview',      icon: Info,          label: 'Overview' },
-              { value: 'public-key',    icon: FileText,      label: 'Public Key' },
+              { value: 'information',   icon: Info,          label: 'Information' },
+              { value: 'public-key',    icon: Code2,         label: 'Public Key PEM' },
               { value: 'sign-verify',   icon: PenTool,       label: 'Sign / Verify',  disabled: !keyDetails.hasPrivateKey },
               { value: 'generate-csr',  icon: FileSignature, label: 'Generate CSR',   disabled: !keyDetails.hasPrivateKey },
-              { value: 'metadata',      icon: Lock,          label: 'Metadata' },
+              { value: 'metadata',      icon: Layers,        label: 'Metadata' },
             ] as { value: string; icon: React.ElementType; label: string; disabled?: boolean }[]).map(({ value, icon: Icon, label, disabled }) => (
               <TabsTrigger
                 key={value}
@@ -830,189 +743,124 @@ export default function KmsKeyDetailsClient() {
         </div>
 
         <div className="mt-6 pb-6">
-          <TabsContent value="overview" className="mt-0">
-            <div>
-
-              {/* ── Key Identity ── */}
-              <div className="grid grid-cols-1 gap-6 py-6 lg:grid-cols-3 lg:gap-10 first:pt-0">
-                <div>
-                  <p className="font-semibold">Key Identity</p>
-                  <p className="mt-1 text-sm text-muted-foreground">Core naming and classification data for this key.</p>
-                </div>
-                <div className="lg:col-span-2">
-                  <div className="divide-y">
-                    <div className="py-3 first:pt-0">
-                      <p className="text-xs font-medium text-muted-foreground">Primary Name</p>
-                      <p className="mt-1 font-mono text-sm font-medium">{keyDetails.alias}</p>
-                    </div>
-                    <div className="py-3">
-                      <p className="text-xs font-medium text-muted-foreground">Identifier</p>
-                      <p className="mt-1 break-all font-mono text-xs text-muted-foreground">{keyDetails.id}</p>
-                    </div>
-                    <div className="py-3 last:pb-0">
-                      <p className="text-xs font-medium text-muted-foreground">Tags</p>
-                      {isEditingTags ? (
-                        <div className="space-y-4">
-                          <TagInput value={keyTags} onChange={setKeyTags} placeholder="Add tags..." />
-                          <div className="flex justify-end gap-2">
-                            <Button variant="secondary" onClick={handleCancelEditTags} disabled={isSavingTags}>Cancel</Button>
-                            <Button onClick={handleSaveTags} disabled={isSavingTags}>
-                              {isSavingTags ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Saving...</> : 'Save Changes'}
-                            </Button>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="mt-2 space-y-3">
-                          {keyTags.length > 0 ? (
-                            <div className="flex flex-wrap gap-1.5">
-                              {keyTags.map((tag, idx) => (
-                                <Badge key={idx} variant="secondary">{tag}</Badge>
-                              ))}
-                            </div>
-                          ) : (
-                            <div className="rounded-lg border border-dashed bg-muted/20 px-4 py-6 text-center text-sm text-muted-foreground">No tags configured for this key</div>
-                          )}
-                          <Button variant="secondary" onClick={() => setIsEditingTags(true)}>
-                            <Edit className="mr-2 h-3 w-3" /> Edit Tags
-                          </Button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
+          <TabsContent value="information" className="mt-0">
+            <Section
+              title="Key Details"
+              description="Identifiers and cryptographic profile of this key, as the KMS stores it."
+              className="py-6"
+            >
+              <div className="grid grid-cols-2 gap-4">
+                <ReadOnlyField label="Name" value={keyDetails.alias} className="col-span-2" />
+                <ReadOnlyField label="Key ID" value={keyDetails.id} mono className="col-span-2" />
               </div>
-
-              <Separator />
-
-              {/* ── Aliases ── */}
-              <div className="grid grid-cols-1 gap-6 py-6 lg:grid-cols-3 lg:gap-10">
-                <div>
-                  <p className="font-semibold">Aliases</p>
-                  <p className="mt-1 text-sm text-muted-foreground">Alternative names for integrations and discovery.</p>
+              <AlgorithmPill
+                label="Algorithm"
+                algorithm={keyDetails.keyTypeDisplay}
+                spec={{ algorithm: keyDetails.algorithm, size: String(keyDetails.keySize ?? '') } satisfies PublicKeySpec}
+              />
+              {(cryptoEngine || keyDetails.cryptoEngineId) && (
+                <div className="space-y-1.5">
+                  <p className="text-sm leading-none font-medium">Crypto Engine</p>
+                  {cryptoEngine
+                    ? <CryptoEngineViewer engine={cryptoEngine} />
+                    : <p className="font-mono text-sm text-muted-foreground">{keyDetails.cryptoEngineId}</p>}
                 </div>
-                <div className="lg:col-span-2">
-                  {isEditingAliases ? (
-                    <div className="space-y-4">
-                      <TagInput
-                        value={keyAliases}
-                        onChange={setKeyAliases}
-                        placeholder="Add alias..."
-                        id="alias-input-field"
-                        hint="Press Enter to add an alias. Click 'x' on an alias to remove it."
-                      />
-                      <div className="flex justify-end gap-2">
-                        <Button variant="secondary" onClick={handleCancelEditAliases} disabled={isSavingAliases}>Cancel</Button>
-                        <Button onClick={handleSaveAliases} disabled={isSavingAliases}>
-                          {isSavingAliases ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Saving...</> : 'Save Changes'}
-                        </Button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="space-y-3">
-                      {keyAliases.length > 0 ? (
-                        <div className="flex flex-wrap gap-1.5">
-                          {keyAliases.map((alias, idx) => (
-                            <Badge key={idx} variant="secondary" className="font-mono">{alias}</Badge>
-                          ))}
-                        </div>
-                      ) : (
-                        <div className="rounded-lg border border-dashed bg-muted/20 px-4 py-6 text-center text-sm text-muted-foreground">No aliases configured for this key</div>
-                      )}
-                      <Button variant="secondary" onClick={() => setIsEditingAliases(true)}>
-                        <Edit className="mr-2 h-3 w-3" /> Edit Aliases
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <Separator />
-
-              {/* ── Technical Profile ── */}
-              <div className="grid grid-cols-1 gap-6 py-6 lg:grid-cols-3 lg:gap-10">
-                <div>
-                  <p className="font-semibold">Technical Profile</p>
-                  <p className="mt-1 text-sm text-muted-foreground">Algorithm, strength, access mode, and engine placement.</p>
-                </div>
-                <div className="lg:col-span-2">
-                  <div className="divide-y">
-                    <div className="flex items-center justify-between gap-3 py-3 first:pt-0">
-                      <div>
-                        <p className="text-xs font-medium text-muted-foreground">Algorithm</p>
-                        <p className="mt-1 text-sm font-medium">{keyDetails.algorithm}</p>
-                      </div>
-                      <Badge variant="secondary">
-                        {keyDetails.algorithm === 'RSA' ? 'Asymmetric' : keyDetails.algorithm === 'ECDSA' ? 'Elliptic Curve' : keyDetails.algorithm === 'MLDSA' ? 'Post-Quantum' : 'Other'}
-                      </Badge>
-                    </div>
-                    <div className="flex items-center justify-between gap-3 py-3">
-                      <div>
-                        <p className="text-xs font-medium text-muted-foreground">Key Size & Strength</p>
-                        <p className="mt-1 text-sm font-medium">{keyDetails.keyTypeDisplay}</p>
-                      </div>
-                      <KeyStrengthIndicator algorithm={keyDetails.algorithm} size={keyDetails.keySize} />
-                    </div>
-                    <div className="flex items-center justify-between gap-3 py-3">
-                      <div>
-                        <p className="text-xs font-medium text-muted-foreground">Key Access</p>
-                        <p className="mt-1 text-sm font-medium">{keyDetails.hasPrivateKey ? 'Private key available' : 'Public key only'}</p>
-                      </div>
-                      <Badge variant={keyDetails.hasPrivateKey ? 'success' : 'muted'}>
-                        {keyDetails.hasPrivateKey ? 'Present' : 'Read Only'}
-                      </Badge>
-                    </div>
-                    {(cryptoEngine || keyDetails.cryptoEngineId) && (
-                      <div className="py-3 last:pb-0">
-                        <p className="text-xs font-medium text-muted-foreground">Crypto Engine</p>
-                        <div className="mt-3">
-                          {cryptoEngine
-                            ? <CryptoEngineViewer engine={cryptoEngine} />
-                            : <span className="text-sm text-muted-foreground font-mono">{keyDetails.cryptoEngineId}</span>
-                          }
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* ── Related Entities ── */}
-              {boundCertificateResources.length > 0 && (
-                <>
-                  <Separator />
-                  <div className="grid grid-cols-1 gap-6 py-6 lg:grid-cols-3 lg:gap-10">
-                    <div>
-                      <p className="font-semibold">Related Entities</p>
-                      <p className="mt-1 text-sm text-muted-foreground">Resources currently bound to this key.</p>
-                    </div>
-                    <div className="lg:col-span-2">
-                      {isLoadingBoundCertificates ? (
-                        <TableSkeleton label="Loading related certificates…" columns={3} rows={3} pagination={false} />
-                      ) : boundCertificatesError ? (
-                        <Alert variant="destructive">
-                          <AlertTriangle className="h-4 w-4" />
-                          <AlertTitle>Error</AlertTitle>
-                          <AlertDescription>{boundCertificatesError}</AlertDescription>
-                        </Alert>
-                      ) : sortedBoundCertificates.length > 0 ? (
-                        <CertificateList
-                          certificates={sortedBoundCertificates}
-                          allCAs={certificateAuthorities}
-                          onCertificateUpdated={handleBoundCertificateUpdated}
-                          sortConfig={boundCertificatesSort}
-                          requestSort={handleBoundCertificatesSort}
-                          // Every certificate here is bound to this key, so the column would repeat one value.
-                          columnVisibility={{ hasPrivateKey: false }}
-                        />
-                      ) : (
-                        <p className="text-sm text-muted-foreground py-4">No related certificates found.</p>
-                      )}
-                    </div>
-                  </div>
-                </>
               )}
+            </Section>
 
-            </div>
+            <Separator />
+
+            <Section
+              title="Aliases & Tags"
+              description="Alternative names for integrations and discovery, and labels to categorize the key."
+              className="py-6"
+            >
+              <div className="space-y-1.5">
+                <Label htmlFor="kms-key-aliases">Aliases</Label>
+                <div className="flex items-start gap-2">
+                  <TagInput
+                    id="kms-key-aliases"
+                    className="flex-1"
+                    value={keyAliases}
+                    onChange={setKeyAliases}
+                    placeholder="Add an alias and press Enter" mono
+                    disabled={isSavingAliases}
+                    showHint={false}
+                  />
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant={aliasesDirty ? 'default' : 'secondary'}
+                    onClick={() => { void handleSaveAliases(); }}
+                    disabled={!aliasesDirty || isSavingAliases}
+                    aria-label="Save aliases"
+                    title={aliasesDirty ? 'Save aliases' : 'No changes to save'}
+                  >
+                    {isSavingAliases ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">Press Enter to add, then save. An alias belongs to one key.</p>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="kms-key-tags">Tags</Label>
+                <div className="flex items-start gap-2">
+                  <TagInput
+                    id="kms-key-tags"
+                    className="flex-1"
+                    value={keyTags}
+                    onChange={setKeyTags}
+                    placeholder="Add a tag and press Enter"
+                    disabled={isSavingTags}
+                    showHint={false}
+                  />
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant={tagsDirty ? 'default' : 'secondary'}
+                    onClick={() => { void handleSaveTags(); }}
+                    disabled={!tagsDirty || isSavingTags}
+                    aria-label="Save tags"
+                    title={tagsDirty ? 'Save tags' : 'No changes to save'}
+                  >
+                    {isSavingTags ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">Press Enter to add, then save.</p>
+              </div>
+            </Section>
+
+            {boundCertificateResources.length > 0 && (
+              <>
+                <Separator />
+                <Section
+                  title="Linked Certificates"
+                  description="Certificates whose key is this one."
+                  className="py-6"
+                >
+                  {isLoadingBoundCertificates ? (
+                    <TableSkeleton label="Loading related certificates…" columns={3} rows={3} pagination={false} />
+                  ) : boundCertificatesError ? (
+                    <Alert variant="destructive">
+                      <AlertTriangle className="h-4 w-4" />
+                      <AlertTitle>Error</AlertTitle>
+                      <AlertDescription>{boundCertificatesError}</AlertDescription>
+                    </Alert>
+                  ) : sortedBoundCertificates.length > 0 ? (
+                    <CertificateList
+                      certificates={sortedBoundCertificates}
+                      allCAs={certificateAuthorities}
+                      onCertificateUpdated={handleBoundCertificateUpdated}
+                      sortConfig={boundCertificatesSort}
+                      requestSort={handleBoundCertificatesSort}
+                      // Every certificate here is bound to this key, so the column would repeat one value.
+                      columnVisibility={{ hasPrivateKey: false }}
+                    />
+                  ) : (
+                    <p className="text-sm text-muted-foreground py-4">No related certificates found.</p>
+                  )}
+                </Section>
+              </>
+            )}
           </TabsContent>
 
           <TabsContent value="public-key" className="mt-0">

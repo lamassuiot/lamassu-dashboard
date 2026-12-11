@@ -1,10 +1,7 @@
-
 'use client';
 
-import React, { useState, KeyboardEvent } from 'react';
-import { Input } from '@/components/ui/input';
+import React, { useRef, useState, type KeyboardEvent } from 'react';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { X as XIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -16,10 +13,20 @@ interface TagInputProps {
   id?: string;
   showHint?: boolean;
   hint?: string;
+  disabled?: boolean;
+  /** Shown inside the field at the right, e.g. a saving spinner. */
+  trailing?: React.ReactNode;
+  /** Monospace badges, for identifiers such as aliases. */
+  mono?: boolean;
   'aria-invalid'?: boolean;
   'aria-describedby'?: string;
 }
 
+/**
+ * A text field that holds a list of values as badges. Enter adds the typed value; Backspace or Delete on an empty
+ * field removes the last badge; ← and → move between badges, and Backspace or Delete removes the focused one. Each
+ * badge also has a remove button.
+ */
 export const TagInput: React.FC<TagInputProps> = ({
   value,
   onChange,
@@ -27,80 +34,127 @@ export const TagInput: React.FC<TagInputProps> = ({
   className,
   id,
   showHint = true,
-  hint = "Press Enter to add a tag. Click 'x' on a tag to remove it.",
+  hint = "Press Enter to add. Backspace removes the last one.",
+  disabled = false,
+  trailing,
+  mono = false,
   'aria-invalid': ariaInvalid,
   'aria-describedby': ariaDescribedBy,
 }) => {
   const [inputValue, setInputValue] = useState('');
+  const inputRef = useRef<HTMLInputElement>(null);
+  const badgeRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const tags = Array.isArray(value) ? value : [];
   const inputId = id || 'tag-input-field';
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setInputValue(e.target.value);
+  const focusBadge = (index: number) => {
+    if (index < 0) return;
+    if (index >= tags.length) inputRef.current?.focus();
+    else badgeRefs.current[index]?.focus();
   };
 
-  const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' && inputValue.trim() !== '') {
+  const removeAt = (index: number, refocus: 'input' | 'previous' = 'input') => {
+    onChange(tags.filter((_, i) => i !== index));
+    // Keep the keyboard where the user is: on the previous badge, or back in the field.
+    requestAnimationFrame(() => {
+      if (refocus === 'previous' && index > 0) badgeRefs.current[index - 1]?.focus();
+      else inputRef.current?.focus();
+    });
+  };
+
+  const add = () => {
+    const newTag = inputValue.trim();
+    if (newTag && !tags.includes(newTag)) onChange([...tags, newTag]);
+    setInputValue('');
+  };
+
+  const handleInputKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      if (inputValue.trim() === '') return;
       e.preventDefault();
-      const newTag = inputValue.trim();
-      if (newTag && !tags.includes(newTag)) {
-        onChange([...tags, newTag]);
-      }
-      setInputValue('');
-    } else if (e.key === 'Backspace' && inputValue === '' && tags.length > 0) {
-      // Optional: Remove last tag on backspace if input is empty
-      // onChange(tags.slice(0, -1));
+      add();
+    } else if ((e.key === 'Backspace' || e.key === 'Delete') && inputValue === '' && tags.length > 0) {
+      e.preventDefault();
+      removeAt(tags.length - 1);
+    } else if (e.key === 'ArrowLeft' && e.currentTarget.selectionStart === 0 && tags.length > 0) {
+      e.preventDefault();
+      focusBadge(tags.length - 1);
     }
   };
 
-  const handleRemoveTag = (tagToRemove: string) => {
-    onChange(tags.filter(tag => tag !== tagToRemove));
+  const handleBadgeKeyDown = (e: KeyboardEvent<HTMLSpanElement>, index: number) => {
+    switch (e.key) {
+      case 'Backspace':
+      case 'Delete':
+        e.preventDefault();
+        removeAt(index, e.key === 'Backspace' ? 'previous' : 'input');
+        break;
+      case 'ArrowLeft':
+        e.preventDefault();
+        focusBadge(index - 1);
+        break;
+      case 'ArrowRight':
+        e.preventDefault();
+        focusBadge(index + 1);
+        break;
+    }
   };
 
   return (
     <div className={cn("space-y-2", className)}>
-      <label
-        htmlFor={inputId}
+      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- mouse shortcut to focus the field; the input itself is reachable by keyboard */}
+      <div
+        onClick={() => inputRef.current?.focus()}
         aria-invalid={ariaInvalid}
         className={cn(
-          "flex flex-wrap gap-1.5 items-center w-full rounded-2xl border border-transparent bg-input/50 px-2.5 py-1 min-h-8 transition-[color,box-shadow] duration-200 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30 cursor-text",
-          ariaInvalid && "border-destructive ring-3 ring-destructive/20"
+          "flex min-h-9 w-full cursor-text flex-wrap items-center gap-1.5 rounded-2xl border border-transparent bg-input/50 px-2.5 py-1.5 transition-[color,box-shadow] duration-200 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30",
+          ariaInvalid && "border-destructive ring-3 ring-destructive/20",
+          disabled && "cursor-not-allowed opacity-60",
         )}
       >
         {tags.map((tag, index) => (
           <Badge
-            key={index}
+            key={tag}
+            ref={el => { badgeRefs.current[index] = el; }}
             variant="secondary"
+            tabIndex={disabled ? undefined : -1}
+            onKeyDown={e => handleBadgeKeyDown(e, index)}
+            aria-label={`${tag}. Press Backspace or Delete to remove it.`}
+            className={cn(
+              "group/tag gap-0.5 pr-1 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              mono && "font-mono",
+            )}
           >
             {tag}
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="h-3.5 w-3.5 p-0 text-muted-foreground hover:text-destructive hover:bg-transparent"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleRemoveTag(tag);
-              }}
-              aria-label={`Remove tag ${tag}`}
-            >
-              <XIcon className="h-3 w-3" />
-            </Button>
+            {!disabled && (
+              <button
+                type="button"
+                tabIndex={-1}
+                onClick={e => { e.stopPropagation(); removeAt(index); }}
+                aria-label={`Remove ${tag}`}
+                className="flex size-3.5 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-destructive/15 hover:text-destructive group-focus-visible/tag:text-destructive"
+              >
+                <XIcon className="size-3" />
+              </button>
+            )}
           </Badge>
         ))}
-        <Input
+        <input
+          ref={inputRef}
           id={inputId}
           type="text"
           value={inputValue}
-          onChange={handleInputChange}
-          onKeyDown={handleKeyDown}
+          onChange={e => setInputValue(e.target.value)}
+          onKeyDown={handleInputKeyDown}
           placeholder={tags.length === 0 ? placeholder : ""}
-          className="flex-grow h-auto p-0 m-0 border-none shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 bg-transparent text-sm"
+          disabled={disabled}
+          className="min-w-24 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed"
           autoComplete="off"
           aria-invalid={ariaInvalid}
           aria-describedby={ariaDescribedBy}
         />
-      </label>
+        {trailing}
+      </div>
       {showHint && <p className="text-xs text-muted-foreground">{hint}</p>}
     </div>
   );

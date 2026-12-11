@@ -29,7 +29,7 @@ import { BlockSkeleton } from '@/components/shared/PageSkeletons';
 const NEW_KEY_CRUMBS = [
   { label: 'Home', href: '/' },
   { label: 'KMS' },
-  { label: 'Keys', href: '/kms/keys' },
+  { label: 'Keys', href: '/kms' },
   { label: 'New' },
 ];
 
@@ -249,7 +249,7 @@ export default function CreateKmsKeyPage() {
         });
 
         sileo.success({ title: "Key Pair Created", description: `Key pair "${keyName.trim()}" created successfully.` });
-        router.push('/kms/keys');
+        router.push('/kms');
       } catch (error: any) {
         sileo.error({ title: "Creation Failed", description: error.message });
       } finally {
@@ -294,7 +294,7 @@ export default function CreateKmsKeyPage() {
         });
 
         sileo.success({ title: "Key Pair Imported", description: `Key pair "${importKeyName.trim()}" imported successfully.` });
-        router.push('/kms/keys');
+        router.push('/kms');
       } catch (error: any) {
         sileo.error({ title: "Import Failed", description: error.message });
       } finally {
@@ -308,7 +308,7 @@ export default function CreateKmsKeyPage() {
         return;
       }
       sileo.success({ title: "KMS Key Import Mocked", description: "Public key import submitted." });
-      router.push('/kms/keys');
+      router.push('/kms');
       setIsSubmitting(false);
     }
   };
@@ -323,7 +323,7 @@ export default function CreateKmsKeyPage() {
           description="Choose how you want to create or import your cryptographic key."
           groups={creationModeGroups}
           onSelect={setSelectedMode}
-          back={{ label: 'Back to KMS Keys', onClick: () => router.push('/kms/keys') }}
+          back={{ label: 'Back to KMS Keys', onClick: () => router.push('/kms') }}
         />
       </BreadcrumbPage>
     );

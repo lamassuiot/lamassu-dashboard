@@ -46,7 +46,7 @@ type KmsSortColumn = 'creation_ts';
 type SortDirection = 'asc' | 'desc';
 interface SortConfig { column: KmsSortColumn; direction: SortDirection }
 
-const BREADCRUMB_ITEMS = [{ label: 'Home', href: '/' }, { label: 'KMS' }, { label: 'Keys' }];
+const BREADCRUMB_ITEMS = [{ label: 'Home', href: '/' }, { label: 'KMS Keys' }];
 
 export default function KmsKeysPage() {
   const router = useRouter();
@@ -311,7 +311,7 @@ export default function KmsKeysPage() {
 
 
   const handleCreateNewKey = () => {
-    router.push('/kms/keys/new');
+    router.push('/kms/new');
   };
 
   const confirmDeleteKey = (key: KmsKey) => {
@@ -350,7 +350,7 @@ export default function KmsKeysPage() {
   };
 
   const handleViewDetails = (keyIdValue: string) => {
-    router.push(`/kms/keys/details?keyId=${keyIdValue}`);
+    router.push(`/kms/details?keyId=${encodeURIComponent(keyIdValue)}`);
   };
 
   if (isLoading && keys.length === 0) {
@@ -574,13 +574,13 @@ export default function KmsKeysPage() {
                               <Eye className="mr-2 h-4 w-4" /> View Details
                             </DropdownMenuItem>
                             <DropdownMenuItem
-                              onClick={() => router.push(`/kms/keys/details?keyId=${key.id}&tab=generate-csr`)}
+                              onClick={() => router.push(`/kms/details?keyId=${encodeURIComponent(key.id)}&tab=generate-csr`)}
                               disabled={!key.hasPrivateKey}
                             >
                               <FileSignature className="mr-2 h-4 w-4" /> Generate CSR
                             </DropdownMenuItem>
                             <DropdownMenuItem
-                              onClick={() => router.push(`/kms/keys/details?keyId=${key.id}&tab=sign-verify`)}
+                              onClick={() => router.push(`/kms/details?keyId=${encodeURIComponent(key.id)}&tab=sign-verify`)}
                               disabled={!key.hasPrivateKey}
                             >
                               <PenTool className="mr-2 h-4 w-4" /> Sign / Verify

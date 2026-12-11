@@ -94,6 +94,7 @@ export interface CA {
   defaultIssuanceLifetime?: string;
   defaultProfileId?: string;
   // Optional fields that will be parsed on demand
+  publicKeyAlgorithm?: string;
   signatureAlgorithm?: string;
   crlDistributionPoints?: string[];
   ocspUrls?: string[];

@@ -402,6 +402,13 @@ export default function CertificateAuthorityDetailsClient() {
   const subjectDistinguishedNameParts = distinguishedNameParts(caDetails.subjectDN);
   const issuerCaHref = issuerCa ? `/certificate-authorities/details?caId=${encodeURIComponent(issuerCa.id)}` : undefined;
   const validFrom = caDetails.rawApiData?.certificate.valid_from;
+  const keyMetadata = caDetails.rawApiData?.certificate.key_metadata;
+  const parsedKeyAlgorithm = caDetails.publicKeyAlgorithm;
+  const keyLabel = keyMetadata?.type && (keyMetadata.bits || keyMetadata.curve_name)
+    ? [keyMetadata.type, keyMetadata.bits || null, keyMetadata.curve_name].filter(Boolean).join(' ')
+    : parsedKeyAlgorithm && parsedKeyAlgorithm !== 'N/A'
+      ? parsedKeyAlgorithm
+      : keyMetadata?.type;
 
   return (
     <BreadcrumbPage
@@ -444,12 +451,10 @@ export default function CertificateAuthorityDetailsClient() {
                 {cryptoEngine.name || cryptoEngine.type}
               </Badge>
             )}
-            {caDetails.rawApiData?.certificate?.key_metadata && (
+            {keyLabel && (
               <Badge variant="secondary" className="font-mono">
                 <KeyRound />
-                {caDetails.rawApiData.certificate.key_metadata.type}
-                {caDetails.rawApiData.certificate.key_metadata.bits && ` ${caDetails.rawApiData.certificate.key_metadata.bits}`}
-                {caDetails.rawApiData.certificate.key_metadata.curve_name && ` ${caDetails.rawApiData.certificate.key_metadata.curve_name}`}
+                {keyLabel}
               </Badge>
             )}
           </>

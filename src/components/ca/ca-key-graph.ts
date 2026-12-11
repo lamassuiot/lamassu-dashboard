@@ -124,20 +124,28 @@ function groupBySubject(certificates: CA[]): CA[][] {
  * re-issuing under the same signer, or reusing the key under another subject, is not.
  */
 export function findCrossCertificates(graph: KeyGraph): Set<string> {
+  return new Set(findCrossSignGroups(graph).flat().map(ca => ca.id));
+}
+
+/**
+ * The sets of certificates behind `findCrossCertificates`: each one shares a key and a subject
+ * and is attested by two or more signing keys.
+ */
+export function findCrossSignGroups(graph: KeyGraph): CA[][] {
   const signerOf = new Map<string, string>();
   for (const key of graph.keys) {
     for (const ca of key.certificates) if (isSelfSigned(ca)) signerOf.set(ca.id, key.id);
   }
   for (const sig of graph.signatures) signerOf.set(sig.caId, sig.source);
 
-  const crossCertificates = new Set<string>();
+  const groups: CA[][] = [];
   for (const key of graph.keys) {
     for (const group of key.subjectGroups) {
       const signers = new Set(group.map(ca => signerOf.get(ca.id)).filter(Boolean));
-      if (signers.size > 1) group.forEach(ca => crossCertificates.add(ca.id));
+      if (signers.size > 1) groups.push(group);
     }
   }
-  return crossCertificates;
+  return groups;
 }
 
 /** Keys with at least one subject attested by certificates from two or more signing keys. */

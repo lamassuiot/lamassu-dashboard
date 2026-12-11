@@ -32,7 +32,7 @@ interface CaGraphViewProps {
 }
 
 // Fixed geometry so ELK can place ports exactly where the row handles render.
-const NODE_WIDTH = 360;
+const NODE_WIDTH = 420;
 const HEADER_HEIGHT = 56;
 const ROW_HEIGHT = 40;
 // Heads each subject group when a key is attested under more than one subject.
@@ -82,10 +82,23 @@ type KeyFlowNode = Node<KeyNodeData, 'key'>;
 
 // Prefer the algorithm as attested in the certificate; KMS metadata covers signer-only keys.
 const formatAlgorithm = (graphKey: GraphKey): string | undefined => {
-  if (graphKey.certificates[0]) return graphKey.certificates[0].keyAlgorithm;
-  if (graphKey.kmsKey) return `${graphKey.kmsKey.algorithm} (${graphKey.kmsKey.size} bit)`;
+  if (graphKey.certificates[0]) return compactAlgorithm(graphKey.certificates[0].keyAlgorithm);
+  if (graphKey.kmsKey) return `${graphKey.kmsKey.algorithm} ${graphKey.kmsKey.size}`;
   return undefined;
 };
+
+/** `RSA (2048 bit)` -> `RSA 2048`, `ECDSA (P-256)` -> `ECDSA P-256`. */
+const compactAlgorithm = (algorithm: string): string =>
+  algorithm.replace(/\s*\((.*?)\)/, ' $1').replace(/\s+bits?\b/i, '').trim();
+
+/** The algorithm and size, e.g. `RSA 2048`. */
+function KeyAlgorithmBadge({ algorithm }: Readonly<{ algorithm: string }>) {
+  return (
+    <Badge variant="secondary" size="xs" className="shrink-0 font-mono" title={algorithm}>
+      {algorithm}
+    </Badge>
+  );
+}
 
 const keyTitle = (graphKey: GraphKey): string => {
   if (graphKey.kmsKey) return graphKey.kmsKey.name;
@@ -149,10 +162,12 @@ const KeyNode = ({ data }: NodeProps<KeyFlowNode>) => {
         <EngineIconBox engine={graphKey.engine} fallback={KeyRound} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium leading-tight">{title}</p>
-          <p className="truncate text-xs text-muted-foreground" title={graphKey.keyId}>
-            {graphKey.keyId ? <IdentifierDisplay value={graphKey.keyId} className="text-xs" /> : 'No Subject Key ID'}
-            {algorithm && <span> · {algorithm}</span>}
-          </p>
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span className="min-w-0 truncate" title={graphKey.keyId}>
+              {graphKey.keyId ? <IdentifierDisplay value={graphKey.keyId} className="text-xs" /> : 'No Subject Key ID'}
+            </span>
+            {algorithm && <KeyAlgorithmBadge algorithm={algorithm} />}
+          </div>
         </div>
         {isCrossSigned && (
           <Badge variant="info" title="Certificates with this key and the same subject were signed by more than one key">

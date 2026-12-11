@@ -38,7 +38,7 @@ describe('buildCertificateKmsKeyUri', () => {
 describe('kmsKeyDetailsHref', () => {
   it('encodes the identifier into the details route', () => {
     expect(kmsKeyDetailsHref('pkcs11:token-id=e;id=k;type=private'))
-      .toBe('/kms/keys/details?keyId=pkcs11%3Atoken-id%3De%3Bid%3Dk%3Btype%3Dprivate');
+      .toBe('/kms/details?keyId=pkcs11%3Atoken-id%3De%3Bid%3Dk%3Btype%3Dprivate');
   });
 
   it('returns null without an identifier', () => {

@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Link, Outlet, Route, Routes, useLocation } from 'react-router';
+import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router';
 import '@fontsource-variable/inter/index.css';
 import '@fontsource-variable/roboto/index.css';
 import '@fontsource-variable/jetbrains-mono/index.css';
@@ -37,6 +37,11 @@ function PageLoader() {
   );
 }
 
+function LegacyKmsKeysRedirect() {
+  const { pathname, search, hash } = useLocation();
+  return <Navigate replace to={`${pathname.replace(/^\/kms\/keys/, '/kms')}${search}${hash}`} />;
+}
+
 function AppRoutes() {
   return (
     <>
@@ -52,6 +57,7 @@ function AppRoutes() {
               : <Route key={path} path={path.slice('/devices/details/'.length)} element={<Page />} />
           ))}
         </Route>
+        <Route path="/kms/keys/*" element={<LegacyKmsKeysRedirect />} />
         <Route path="*" element={<main className="p-6"><h1 className="text-lg font-semibold">Page not found</h1><Link to="/" className="text-primary underline">Go to dashboard</Link></main>} />
       </Routes>
     </>

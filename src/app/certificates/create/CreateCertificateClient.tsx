@@ -582,7 +582,7 @@ export default function CreateCertificateClient() {
                                     </Button>
                                 )}
                                 {issuedKeyId && (
-                                    <Button type="button" variant="secondary" onClick={() => router.push(`/kms/keys/details?keyId=${encodeURIComponent(issuedKeyId)}`)}>
+                                    <Button type="button" variant="secondary" onClick={() => router.push(`/kms/details?keyId=${encodeURIComponent(issuedKeyId)}`)}>
                                         <KeyRound className="mr-2 h-4 w-4" /> View Key in KMS
                                     </Button>
                                 )}

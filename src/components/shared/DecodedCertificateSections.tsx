@@ -291,7 +291,7 @@ function IsCaPill({ isCa, pathLenConstraint, expectCa }: Readonly<{
 }
 
 /** A labelled algorithm, with the key strength meter inside when the key can be rated. */
-function AlgorithmPill({ label, algorithm, spec }: Readonly<{ label: string; algorithm: string; spec?: PublicKeySpec }>) {
+export function AlgorithmPill({ label, algorithm, spec }: Readonly<{ label: string; algorithm: string; spec?: PublicKeySpec }>) {
   const labelId = useId();
   return (
     <div className="space-y-1.5">
@@ -309,7 +309,7 @@ function AlgorithmPill({ label, algorithm, spec }: Readonly<{ label: string; alg
 
 const isKnownAlgorithm = (value?: string): value is string => !!value?.trim() && value !== 'N/A';
 
-function Section({ title, description, aside, className, children }: Readonly<{
+export function Section({ title, description, aside, className, children }: Readonly<{
   title: string;
   description: string;
   aside?: React.ReactNode;
