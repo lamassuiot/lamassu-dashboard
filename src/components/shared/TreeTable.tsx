@@ -76,7 +76,7 @@ interface ExpandCollapseAllButtonProps {
 
 export function ExpandCollapseAllButton({ allCollapsed, onToggle, disabled }: Readonly<ExpandCollapseAllButtonProps>) {
   return (
-    <Button variant="ghost" size="sm" disabled={disabled} onClick={onToggle}>
+    <Button type="button" variant="ghost" size="sm" disabled={disabled} onClick={onToggle}>
       {allCollapsed ? <ChevronsUpDown className="mr-1.5 h-4 w-4" /> : <ChevronsDownUp className="mr-1.5 h-4 w-4" />}
       {allCollapsed ? 'Expand all' : 'Collapse all'}
     </Button>
