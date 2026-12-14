@@ -61,6 +61,14 @@ describe('loadModulesManifest', () => {
     await expect(loadModulesManifest(['devices'], fetchImpl)).resolves.toEqual([poc]);
     expect(warn).toHaveBeenCalledTimes(1);
   });
+  it('drops a module whose basePath differs from a native route only in letter case', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const clash = { ...poc, name: 'clash', basePath: '/Certificates' };
+    const fetchImpl = respond(JSON.stringify({ version: 1, modules: [clash, poc] }), { status: 200 });
+    await expect(loadModulesManifest(['certificates'], fetchImpl)).resolves.toEqual([poc]);
+    expect(warn).toHaveBeenCalledWith('[microfrontend]', expect.objectContaining({ reason: 'reserved_route' }));
+  });
+
   it('reports an invalid manifest and a malformed entry without exposing their contents', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     await loadModulesManifest([], respond(JSON.stringify({ version: 2, modules: [] })));

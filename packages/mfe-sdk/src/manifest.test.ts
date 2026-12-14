@@ -71,6 +71,13 @@ describe('parseManifest', () => {
     expect(parseManifest(manifest([{ ...valid, basePath }]))).toHaveLength(1);
   });
 
+  it('treats basePaths that differ only in letter case as duplicates (routes match case-insensitively)', () => {
+    const onInvalid = vi.fn();
+    const upper = { ...valid, name: 'upper', basePath: '/POC-Service' };
+    expect(parseManifest(manifest([valid, upper]), onInvalid)).toEqual([valid]);
+    expect(onInvalid).toHaveBeenCalledTimes(1);
+  });
+
   it('normalizes a trailing slash in basePath', () => {
     expect(parseManifest(manifest([{ ...valid, basePath: '/poc/' }]))[0].basePath).toBe('/poc');
   });

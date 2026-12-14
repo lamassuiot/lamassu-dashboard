@@ -40,8 +40,9 @@ export async function loadModulesManifest(
     const index = /^modules\[(\d+)\]/.exec(message);
     emitModuleEvent({ type: 'manifest.entry_ignored', severity: 'warning', reason: 'invalid_entry', ...(index ? { entryIndex: Number(index[1]) } : {}) });
   }).filter((descriptor) => {
-    const firstSegment = descriptor.basePath.split('/')[1];
-    if (reservedFirstSegments.includes(firstSegment)) {
+    // React Router matches paths regardless of letter case: `/Certificates` would shadow `/certificates`.
+    const firstSegment = descriptor.basePath.split('/')[1].toLowerCase();
+    if (reservedFirstSegments.some((reserved) => reserved.toLowerCase() === firstSegment)) {
       emitModuleEvent({ type: 'manifest.entry_ignored', severity: 'warning', reason: 'reserved_route' }, descriptor);
       return false;
     }

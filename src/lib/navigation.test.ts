@@ -44,6 +44,11 @@ describe('mergeNavigation', () => {
     expect(merged).toEqual(base());
   });
 
+  it('skips a module whose basePath equals an existing item href in another letter case', () => {
+    const merged = mergeNavigation(base(), [module({ basePath: '/Certificates' })]);
+    expect(merged.flatMap((group) => group.items).filter((item) => item.href.toLowerCase() === '/certificates')).toHaveLength(1);
+  });
+
   it('does not mutate the base configuration', () => {
     const original = base();
     const snapshot = structuredClone(original.map((g) => ({ ...g, items: g.items.map(({ icon: _icon, ...rest }) => rest) })));
@@ -71,6 +76,9 @@ describe('isPathWithin', () => {
     ['/pocket', '/poc', false],
     ['/', '/', true],
     ['/certificates', '/', false],
+    // React Router matches paths case-insensitively, so a gate must too.
+    ['/CERTIFICATES/123', '/certificates', true],
+    ['/Poc-Service', '/poc-service', true],
   ])('%s within %s is %s', (pathname, href, expected) => {
     expect(isPathWithin(pathname, href)).toBe(expected);
   });

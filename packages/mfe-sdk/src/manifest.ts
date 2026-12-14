@@ -69,7 +69,8 @@ const descriptorSchema = z.object({
 
 /**
  * Validates a parsed `modules.json`. Invalid or duplicate (by `name` or `basePath`) entries are
- * dropped and reported through `onInvalid`; they never affect the valid ones.
+ * dropped and reported through `onInvalid`; they never affect the valid ones. Routes match
+ * regardless of letter case, so basePaths that differ only in case are duplicates.
  */
 export function parseManifest(raw: unknown, onInvalid?: (message: string) => void): ModuleDescriptor[] {
   if (typeof raw !== 'object' || raw === null) return [];
@@ -87,12 +88,13 @@ export function parseManifest(raw: unknown, onInvalid?: (message: string) => voi
       return;
     }
     const descriptor = parsed.data as ModuleDescriptor;
-    if (names.has(descriptor.name) || basePaths.has(descriptor.basePath)) {
+    const routeKey = descriptor.basePath.toLowerCase();
+    if (names.has(descriptor.name) || basePaths.has(routeKey)) {
       onInvalid?.(`modules[${index}] ignored: duplicate name "${descriptor.name}" or basePath "${descriptor.basePath}"`);
       return;
     }
     names.add(descriptor.name);
-    basePaths.add(descriptor.basePath);
+    basePaths.add(routeKey);
     result.push(descriptor);
   });
 

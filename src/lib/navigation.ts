@@ -20,15 +20,16 @@ export interface NavGroup {
 /**
  * Adds the external modules' entries to the built-in navigation without mutating it.
  * A module joins the group with the same label, or a new group placed after all existing ones;
- * a module whose `basePath` equals an existing item's `href` is skipped.
+ * a module whose `basePath` equals an existing item's `href` (in any letter case) is skipped.
  */
 export function mergeNavigation(base: NavGroup[], modules: ModuleDescriptor[]): NavGroup[] {
   const groups = base.map((group) => ({ ...group, items: [...group.items] }));
-  const hrefs = new Set(groups.flatMap((group) => group.items.map((item) => item.href)));
+  const hrefs = new Set(groups.flatMap((group) => group.items.map((item) => item.href.toLowerCase())));
 
   for (const module of modules) {
-    if (hrefs.has(module.basePath)) continue;
-    hrefs.add(module.basePath);
+    const href = module.basePath.toLowerCase();
+    if (hrefs.has(href)) continue;
+    hrefs.add(href);
 
     let group = groups.find((candidate) => candidate.label === module.nav.group);
     if (!group) {
@@ -46,10 +47,15 @@ export function mergeNavigation(base: NavGroup[], modules: ModuleDescriptor[]): 
   return groups;
 }
 
-/** Whether `pathname` is the page at `href` or one below it, comparing whole path segments. */
+/**
+ * Whether `pathname` is the page at `href` or one below it, comparing whole path segments. Letter case
+ * is ignored like React Router does, so `/CERTIFICATES` still falls under the `/certificates` gate.
+ */
 export function isPathWithin(pathname: string, href: string): boolean {
   if (href === '/') return pathname === '/';
-  return pathname === href || pathname.startsWith(`${href}/`);
+  const path = pathname.toLowerCase();
+  const prefix = href.toLowerCase();
+  return path === prefix || path.startsWith(`${prefix}/`);
 }
 
 /**
