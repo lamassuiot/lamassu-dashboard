@@ -51,3 +51,6 @@ public/terminal/*.erofs
 # Playwright artifacts
 /playwright-report/
 /test-results/
+
+# Superpowers working notes (specs, plans, spikes): kept locally, not versioned
+docs/superpowers/
