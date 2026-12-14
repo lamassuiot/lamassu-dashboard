@@ -19,10 +19,10 @@ describe('loadModulesManifest', () => {
     expect(fetchImpl).toHaveBeenCalledWith('/modules.json', { cache: 'no-store', signal: expect.any(AbortSignal) });
   });
 
-  it('returns [] without warning when the file does not exist (HTTP 404)', async () => {
+  it('reports a missing manifest (HTTP 404) without breaking native pages', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     await expect(loadModulesManifest([], respond('nf', { status: 404 }))).resolves.toEqual([]);
-    expect(warn).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith('[microfrontend]', expect.objectContaining({ type: 'manifest.failed', reason: 'http_error', httpStatus: 404 }));
   });
 
   it('returns [] and warns once when the SPA fallback answers with index.html (HTTP 200)', async () => {
@@ -61,4 +61,13 @@ describe('loadModulesManifest', () => {
     await expect(loadModulesManifest(['devices'], fetchImpl)).resolves.toEqual([poc]);
     expect(warn).toHaveBeenCalledTimes(1);
   });
+  it('reports an invalid manifest and a malformed entry without exposing their contents', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    await loadModulesManifest([], respond(JSON.stringify({ version: 2, modules: [] })));
+    await loadModulesManifest([], respond(JSON.stringify({ version: 1, modules: [{ name: 'SECRET_TOKEN', entry: 'javascript:SECRET_TOKEN' }] })));
+    expect(warn).toHaveBeenCalledWith('[microfrontend]', expect.objectContaining({ type: 'manifest.failed', reason: 'invalid_manifest' }));
+    expect(warn).toHaveBeenCalledWith('[microfrontend]', expect.objectContaining({ type: 'manifest.entry_ignored', reason: 'invalid_entry', entryIndex: 0 }));
+    expect(JSON.stringify(warn.mock.calls)).not.toContain('SECRET_TOKEN');
+  });
+
 });

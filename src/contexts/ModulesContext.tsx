@@ -4,6 +4,7 @@ import React, { createContext, useContext, useEffect, useState, type ReactNode }
 import type { ModuleDescriptor } from '@lamassuiot/mfe-sdk';
 import { loadModulesManifest } from '@/lib/modules/manifest-loader';
 import { registerModuleRemotes } from '@/lib/modules/federation';
+import { emitModuleEvent } from '@/lib/modules/events';
 
 interface ModulesState {
   status: 'loading' | 'ready';
@@ -28,8 +29,8 @@ export function ModulesProvider({
         // Whatever happens while registering, the app must leave the loading state.
         try {
           registerModuleRemotes(modules);
-        } catch (error) {
-          console.warn('Could not register the external modules; continuing without them.', error);
+        } catch {
+          emitModuleEvent({ type: 'module.registration_failed', severity: 'error', reason: 'registration_failed' });
           modules = [];
         }
         setState({ status: 'ready', modules });

@@ -52,10 +52,14 @@ describe('RemoteModuleHost', () => {
   });
 
   it('shows an error with the module name and a working Retry when loading fails', async () => {
-    vi.mocked(loadModuleDefinition).mockRejectedValueOnce(new Error('network down')).mockResolvedValueOnce(definition());
+    vi.mocked(loadModuleDefinition).mockRejectedValueOnce(new Error('network down?token=SECRET_TOKEN')).mockResolvedValueOnce(definition());
     renderHost();
-    expect(await screen.findByText(/poc_service/)).toBeInTheDocument();
-    expect(screen.getByText(/network down/)).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent('PoC Service');
+    expect(screen.getByText(/could not be loaded/i)).toBeInTheDocument();
+    expect(screen.queryByText(/network down/)).not.toBeInTheDocument();
+    expect(console.error).toHaveBeenCalledWith('[microfrontend]', expect.objectContaining({ type: 'module.load_failed', moduleName: 'poc_service' }));
+    expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain('SECRET_TOKEN');
+    expect(screen.getByRole('link', { name: /go to dashboard/i })).toHaveAttribute('href', '/');
     expect(screen.getByText('sidebar')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /retry/i }));
     expect(await screen.findByText('root:/poc-service')).toBeInTheDocument();
@@ -67,7 +71,8 @@ describe('RemoteModuleHost', () => {
     vi.mocked(loadModuleDefinition).mockResolvedValue(definition({ contractVersion: 99, Root }));
     renderHost();
     expect(await screen.findByText(/incompatible/i)).toBeInTheDocument();
-    expect(screen.getByText(/contract v99/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /retry/i })).not.toBeInTheDocument();
+    expect(console.error).toHaveBeenCalledWith('[microfrontend]', expect.objectContaining({ type: 'module.incompatible', actualContractVersion: 99, expectedContractVersion: SDK_CONTRACT_VERSION }));
     expect(Root).not.toHaveBeenCalled();
   });
 
@@ -79,12 +84,13 @@ describe('RemoteModuleHost', () => {
     };
     vi.mocked(loadModuleDefinition).mockResolvedValue(definition({ Root }));
     renderHost();
-    expect(await screen.findByText(/kaboom/)).toBeInTheDocument();
+    expect(await screen.findByText(/encountered an error/i)).toBeInTheDocument();
+    expect(console.error).toHaveBeenCalledWith('[microfrontend]', expect.objectContaining({ type: 'module.render_failed', moduleName: 'poc_service' }));
     expect(screen.getByText('sidebar')).toBeInTheDocument();
     shouldThrow = false;
     fireEvent.click(screen.getByText('go'));
     expect(await screen.findByText('recovered')).toBeInTheDocument();
-    expect(screen.queryByText(/kaboom/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/encountered an error/i)).not.toBeInTheDocument();
   });
 });
 

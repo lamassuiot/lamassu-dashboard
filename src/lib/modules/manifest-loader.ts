@@ -1,36 +1,48 @@
 import { parseManifest, type ModuleDescriptor } from '@lamassuiot/mfe-sdk';
+import { emitModuleEvent } from './events';
 
 const MANIFEST_URL = '/modules.json';
-/** Native pages wait for the manifest, so a stalled request must not hold them for long. */
 const DEFAULT_TIMEOUT_MS = 5000;
 
-/**
- * Fetches and validates the runtime module manifest. Never throws: a missing file (404), an
- * HTML fallback page, invalid JSON, a network error or a request that takes longer than
- * `timeoutMs` all mean "no external modules".
- *
- * @param reservedFirstSegments first path segments owned by native pages (e.g. `devices`);
- *   modules whose `basePath` starts with one of them are dropped.
- */
+/** Loads validated modules; failures leave native pages available. */
 export async function loadModulesManifest(
   reservedFirstSegments: string[],
   fetchImpl: typeof fetch = fetch,
   timeoutMs: number = DEFAULT_TIMEOUT_MS,
 ): Promise<ModuleDescriptor[]> {
-  let raw: unknown;
+  let response: Response;
+  let text: string;
   try {
-    const response = await fetchImpl(MANIFEST_URL, { cache: 'no-store', signal: AbortSignal.timeout(timeoutMs) });
-    if (!response.ok) return [];
-    raw = JSON.parse(await response.text());
+    response = await fetchImpl(MANIFEST_URL, { cache: 'no-store', signal: AbortSignal.timeout(timeoutMs) });
+    if (!response.ok) {
+      emitModuleEvent({ type: 'manifest.failed', severity: 'warning', reason: 'http_error', httpStatus: response.status });
+      return [];
+    }
+    text = await response.text();
   } catch (error) {
-    console.warn(`Could not read ${MANIFEST_URL}; continuing without external modules.`, error);
+    emitModuleEvent({ type: 'manifest.failed', severity: 'warning', reason: error instanceof DOMException && error.name === 'TimeoutError' ? 'timeout' : 'network_error' });
     return [];
   }
 
-  return parseManifest(raw, (message) => console.warn(`${MANIFEST_URL}: ${message}`)).filter((descriptor) => {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    emitModuleEvent({ type: 'manifest.failed', severity: 'warning', reason: 'invalid_json' });
+    return [];
+  }
+  if (!raw || typeof raw !== 'object' || !('version' in raw) || raw.version !== 1 || !('modules' in raw) || !Array.isArray(raw.modules)) {
+    emitModuleEvent({ type: 'manifest.failed', severity: 'warning', reason: 'invalid_manifest' });
+    return [];
+  }
+
+  return parseManifest(raw, (message) => {
+    const index = /^modules\[(\d+)\]/.exec(message);
+    emitModuleEvent({ type: 'manifest.entry_ignored', severity: 'warning', reason: 'invalid_entry', ...(index ? { entryIndex: Number(index[1]) } : {}) });
+  }).filter((descriptor) => {
     const firstSegment = descriptor.basePath.split('/')[1];
     if (reservedFirstSegments.includes(firstSegment)) {
-      console.warn(`${MANIFEST_URL}: module "${descriptor.name}" ignored: "${descriptor.basePath}" collides with a built-in route.`);
+      emitModuleEvent({ type: 'manifest.entry_ignored', severity: 'warning', reason: 'reserved_route' }, descriptor);
       return false;
     }
     return true;

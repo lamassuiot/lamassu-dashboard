@@ -40,7 +40,7 @@ describe('ModulesProvider', () => {
   });
 
   it('becomes ready with no modules if registering them throws', async () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.mocked(loadModulesManifest).mockResolvedValue([poc]);
     vi.mocked(registerModuleRemotes).mockImplementationOnce(() => {
       throw new TypeError('Invalid URL');
@@ -48,6 +48,7 @@ describe('ModulesProvider', () => {
     const { result } = renderHook(() => useModules(), { wrapper });
     await waitFor(() => expect(result.current.status).toBe('ready'));
     expect(result.current.modules).toEqual([]);
+    expect(console.error).toHaveBeenCalledWith('[microfrontend]', expect.objectContaining({ type: 'module.registration_failed' }));
   });
 
   it('throws outside a provider', () => {
