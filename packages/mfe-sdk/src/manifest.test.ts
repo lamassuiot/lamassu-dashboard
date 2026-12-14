@@ -41,6 +41,7 @@ describe('parseManifest', () => {
     ['basePath with a route parameter', { ...valid, basePath: '/:id' }],
     ['basePath with a splat', { ...valid, basePath: '/poc/*' }],
     ['basePath with a dot segment', { ...valid, basePath: '/poc/..' }],
+    ['basePath that is a single dot segment', { ...valid, basePath: '/poc/./x' }],
     ['basePath with a space', { ...valid, basePath: '/my poc' }],
     ['empty entry', { ...valid, entry: '' }],
     ['empty nav.label', { ...valid, nav: { ...valid.nav, label: '' } }],
@@ -64,6 +65,10 @@ describe('parseManifest', () => {
     ['an https URL', 'https://cdn.example.com/x/remoteEntry.js'],
   ])('accepts an entry that is %s', (_label, entry) => {
     expect(parseManifest(manifest([{ ...valid, entry }]))).toHaveLength(1);
+  });
+
+  it.each(['/poc/.well-known', '/.hidden', '/poc/...', '/v1.2/x~y_z'])('accepts basePath %s', (basePath) => {
+    expect(parseManifest(manifest([{ ...valid, basePath }]))).toHaveLength(1);
   });
 
   it('normalizes a trailing slash in basePath', () => {

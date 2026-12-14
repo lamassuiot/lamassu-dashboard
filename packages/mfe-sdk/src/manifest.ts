@@ -35,14 +35,21 @@ function trimTrailingSlashes(path: string): string {
 }
 
 /** A URL path segment of unreserved characters that is not `.` or `..`. */
-const BASE_PATH_SEGMENT = /^[A-Za-z0-9_~-][A-Za-z0-9._~-]*$/;
+const BASE_PATH_SEGMENT = /^[A-Za-z0-9._~-]+$/;
 
 /**
  * `basePath` becomes a sidebar href and the route `${basePath}/*`, so it must be a plain path:
- * no empty segments (`//`), query (`?`), fragment (`#`) or route pattern characters (`:`, `*`).
+ * no empty segments (`//`), dot segments (`.`, `..`), query (`?`), fragment (`#`) or route pattern
+ * characters (`:`, `*`). A segment may still start with a dot (`.well-known`).
  */
 function isPlainBasePath(path: string): boolean {
-  return path.startsWith('/') && path.slice(1).split('/').every((segment) => BASE_PATH_SEGMENT.test(segment));
+  return (
+    path.startsWith('/') &&
+    path
+      .slice(1)
+      .split('/')
+      .every((segment) => segment !== '.' && segment !== '..' && BASE_PATH_SEGMENT.test(segment))
+  );
 }
 
 const descriptorSchema = z.object({
@@ -51,7 +58,7 @@ const descriptorSchema = z.object({
   basePath: z
     .string()
     .transform(trimTrailingSlashes)
-    .refine(isPlainBasePath, 'basePath must be "/" followed by segments of letters, digits, "-", "_", "." or "~"'),
+    .refine(isPlainBasePath, 'basePath must be "/" followed by segments of letters, digits, "-", "_", "." or "~" (not "." or "..")'),
   nav: z.object({
     group: z.string().min(1, 'nav.group must not be empty'),
     label: z.string().min(1, 'nav.label must not be empty'),
