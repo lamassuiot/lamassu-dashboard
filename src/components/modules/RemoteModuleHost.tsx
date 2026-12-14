@@ -77,7 +77,7 @@ export function RemoteModuleHost({ module }: Readonly<{ module: ModuleDescriptor
 
   if (state.status === 'loading') {
     return (
-      <div className="flex flex-col items-center justify-center flex-1 p-8">
+      <div role="status" aria-label={`Loading ${module.nav.label}`} className="flex flex-col items-center justify-center flex-1 p-8">
         <Loader2 className="h-10 w-10 animate-spin text-primary mb-3" />
         <p className="text-muted-foreground">Loading {module.nav.label}…</p>
       </div>

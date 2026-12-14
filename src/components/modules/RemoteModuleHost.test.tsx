@@ -52,6 +52,12 @@ describe('RemoteModuleHost', () => {
     expect(loadModuleDefinition).toHaveBeenCalledWith('poc_service');
   });
 
+  it('announces the loading state to assistive technology', async () => {
+    vi.mocked(loadModuleDefinition).mockReturnValue(new Promise(() => undefined));
+    renderHost();
+    expect(screen.getByRole('status', { name: 'Loading PoC Service' })).toBeInTheDocument();
+  });
+
   it('shows an error with the module name and a working Retry when loading fails', async () => {
     vi.mocked(loadModuleDefinition).mockRejectedValueOnce(new Error('network down?token=SECRET_TOKEN')).mockResolvedValueOnce(definition());
     renderHost();
