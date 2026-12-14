@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { useShell } from '@lamassuiot/mfe-sdk';
+import { Badge } from '@lamassuiot/ui';
 import { apiGet } from '../lib/api';
 
 /** Example page: an authenticated call to the backend through the shell's token. Replace with your own. */
@@ -27,6 +28,8 @@ export function HomePage() {
     <div className="mfe:space-y-4">
       <h1 className="mfe:text-2xl mfe:font-semibold">PoC Service</h1>
       <p className="mfe:text-muted-foreground">Mounted by the dashboard under {shell.basePath}.</p>
+      {/* A shared component: the integration test checks it comes from the shell, not from this bundle. */}
+      <Badge variant="success" data-testid="shared-ui-badge">Shared UI</Badge>
       <Link to={`${shell.basePath}/detail`} className="mfe:text-primary mfe:underline">
         Go to detail
       </Link>

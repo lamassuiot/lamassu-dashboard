@@ -48,6 +48,27 @@ test('loads the built remote, navigates and reloads a deep link with the shell c
   await expect.poll(() => requests).toContain('Bearer renewed-token');
 });
 
+test('renders @lamassuiot/ui from the shell instead of bundling a copy into the module', async ({ page }) => {
+  await configure(page);
+  // Source of the module's own scripts: a bundled copy of the components would show up in them.
+  const moduleScripts: Promise<string>[] = [];
+  page.on('response', (response) => {
+    if (new URL(response.url()).origin === new URL(moduleDescriptor.entry).origin && response.request().resourceType() === 'script') {
+      moduleScripts.push(response.text());
+    }
+  });
+  await page.goto('/poc-service');
+  const badge = page.getByTestId('shared-ui-badge');
+  await expect(badge).toBeVisible();
+  await expect(badge).toHaveAttribute('data-slot', 'badge');
+  // Styled by the shell's stylesheet: the module's own CSS carries only `mfe:` layout utilities.
+  await expect(badge).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+
+  expect(moduleScripts.length).toBeGreaterThan(0);
+  // `group/badge` is a class unique to the shared Badge; it must only exist in the shell's bundle.
+  for (const source of await Promise.all(moduleScripts)) expect(source.includes('group/badge')).toBe(false);
+});
+
 test('continues to render built-in pages when the manifest is invalid', async ({ page }) => {
   await configure(page, { version: 999, modules: [moduleDescriptor] });
   await page.goto('/poc-service');
