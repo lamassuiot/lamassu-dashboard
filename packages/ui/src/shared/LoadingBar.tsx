@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { cn } from '../lib/utils.js';
 
-// Must match the `loader-indeterminate` animation in globals.css. It runs `alternate`, so a full
+// Must match the `loader-indeterminate` animation in ../theme.css. It runs `alternate`, so a full
 // back-and-forth cycle takes twice the duration.
 const BAR_ANIMATION_MS = 1200;
 const BAR_CYCLE_MS = BAR_ANIMATION_MS * 2;

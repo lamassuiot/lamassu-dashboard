@@ -22,6 +22,7 @@ try {
     }
     if (cn('a', false, 'b') !== 'a b') throw new Error('cn is invalid');
     import.meta.resolve('@lamassuiot/ui/styles.css');
+    import.meta.resolve('@lamassuiot/ui/theme.css');
   `);
   writeFileSync(join(temp, 'consumer.tsx'), `
     import type { ComponentProps } from 'react';

@@ -32,6 +32,9 @@ builds the CSS itself, after `tailwindcss` and `@lamassuiot/mfe-sdk/theme.css`:
 @import '@lamassuiot/ui/styles.css'; /* needs the `shadcn` and `tw-animate-css` packages */
 ```
 
+`styles.css` includes `theme.css`: the animation and `font-heading` tokens the components use beyond
+the SDK theme. The dashboard's `globals.css` imports the same file, so both stay in sync.
+
 See `microfrontends/template` for a complete example.
 
 ## Compatibility

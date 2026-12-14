@@ -1,3 +1,5 @@
 import { copyFile } from 'node:fs/promises';
 
-await copyFile(new URL('../src/styles.css', import.meta.url), new URL('../dist/styles.css', import.meta.url));
+for (const file of ['styles.css', 'theme.css']) {
+  await copyFile(new URL(`../src/${file}`, import.meta.url), new URL(`../dist/${file}`, import.meta.url));
+}
