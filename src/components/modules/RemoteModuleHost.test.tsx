@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { Link, MemoryRouter, Route, Routes } from 'react-router';
 import { SDK_CONTRACT_VERSION, type ModuleDefinition, type ModuleDescriptor, type ShellApi } from '@lamassuiot/mfe-sdk';
 import { loadModuleDefinition } from '@/lib/modules/federation';
 import { renderModuleRoutes } from './module-routes';
+import { MODULE_LOAD_TIMEOUT_MS } from './RemoteModuleHost';
 
 vi.mock('@/lib/modules/federation', () => ({ loadModuleDefinition: vi.fn() }));
 vi.mock('@/hooks/useShellApi', () => ({
@@ -64,6 +65,23 @@ describe('RemoteModuleHost', () => {
     fireEvent.click(screen.getByRole('button', { name: /retry/i }));
     expect(await screen.findByText('root:/poc-service')).toBeInTheDocument();
     expect(loadModuleDefinition).toHaveBeenCalledTimes(2);
+  });
+
+  it('gives up on a stalled load after the timeout and offers a working Retry', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.mocked(loadModuleDefinition).mockReturnValueOnce(new Promise(() => undefined)).mockResolvedValueOnce(definition());
+      renderHost();
+      await act(() => vi.advanceTimersByTimeAsync(MODULE_LOAD_TIMEOUT_MS - 1));
+      expect(screen.getByText(/loading poc service/i)).toBeInTheDocument();
+      await act(() => vi.advanceTimersByTimeAsync(1));
+      expect(screen.getByRole('alert')).toHaveTextContent(/taking too long/i);
+      expect(console.error).toHaveBeenCalledWith('[microfrontend]', expect.objectContaining({ type: 'module.load_failed', reason: 'timeout', moduleName: 'poc_service' }));
+    } finally {
+      vi.useRealTimers();
+    }
+    fireEvent.click(screen.getByRole('button', { name: /retry/i }));
+    expect(await screen.findByText('root:/poc-service')).toBeInTheDocument();
   });
 
   it('refuses a module built for another contract version without rendering it', async () => {

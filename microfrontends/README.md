@@ -36,4 +36,5 @@ telemetry or create alerts. A deployment can register a listener before the shel
 starts and forward these events to its observability system, applying its own
 sampling, delivery and alerting policies. Module errors are shown in the content
 area; retry is offered for load and render errors, while incompatible contracts
-ask the user to contact an administrator.
+ask the user to contact an administrator. A module that has not loaded after 15
+seconds counts as a load failure with reason `timeout`.

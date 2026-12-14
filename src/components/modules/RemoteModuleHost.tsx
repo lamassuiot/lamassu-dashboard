@@ -9,6 +9,23 @@ import { useShellApi } from '@/hooks/useShellApi';
 import { ModuleErrorBoundary, ModuleErrorPanel } from './ModuleErrorBoundary';
 import { emitModuleEvent } from '@/lib/modules/events';
 
+/**
+ * How long a remote module may take to download before the host gives up and offers Retry. Longer
+ * than the manifest's 5 s: the module's bundle is bigger, and this only guards against stalled hosts.
+ */
+export const MODULE_LOAD_TIMEOUT_MS = 15_000;
+
+class ModuleLoadTimeoutError extends Error {}
+
+/** Rejects with `ModuleLoadTimeoutError` if `promise` has not settled after `ms`. */
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new ModuleLoadTimeoutError()), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
 type State =
   | { status: 'loading' }
   | { status: 'ready'; definition: ModuleDefinition }
@@ -24,7 +41,7 @@ export function RemoteModuleHost({ module }: Readonly<{ module: ModuleDescriptor
   useEffect(() => {
     let cancelled = false;
     setState({ status: 'loading' });
-    loadModuleDefinition(module.name)
+    withTimeout(loadModuleDefinition(module.name), MODULE_LOAD_TIMEOUT_MS)
       .then((definition) => {
         if (cancelled) return;
         if (definition.contractVersion !== SDK_CONTRACT_VERSION) {
@@ -39,11 +56,17 @@ export function RemoteModuleHost({ module }: Readonly<{ module: ModuleDescriptor
         }
         setState({ status: 'ready', definition });
       })
-      .catch(() => {
-        if (!cancelled) {
-          emitModuleEvent({ type: 'module.load_failed', severity: 'error', reason: 'load_failed' }, module);
-          setState({ status: 'error', message: 'The module could not be loaded. Try again or return to the dashboard.', retryable: true });
-        }
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        const timedOut = error instanceof ModuleLoadTimeoutError;
+        emitModuleEvent({ type: 'module.load_failed', severity: 'error', reason: timedOut ? 'timeout' : 'load_failed' }, module);
+        setState({
+          status: 'error',
+          message: timedOut
+            ? 'The module is taking too long to load. Try again or return to the dashboard.'
+            : 'The module could not be loaded. Try again or return to the dashboard.',
+          retryable: true,
+        });
       });
     return () => {
       cancelled = true;
