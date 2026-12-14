@@ -28,6 +28,17 @@ describe('useShellApi', () => {
     expect(shell.current.getAccessToken()).toBe('renewed');
   });
 
+  it('getAccessToken returns null when auth is disabled, even with a stored token', () => {
+    const config = (window as unknown as { lamassuConfig: Record<string, unknown> }).lamassuConfig;
+    config.LAMASSU_AUTH_ENABLED = false;
+    try {
+      expect(window.localStorage.getItem(TOKEN_KEY)).not.toBeNull();
+      expect(renderShell().current.getAccessToken()).toBeNull();
+    } finally {
+      delete config.LAMASSU_AUTH_ENABLED;
+    }
+  });
+
   it('hasCapability checks the "ui" action by default and any requested action', () => {
     const shell = renderShell();
     expect(shell.current.hasCapability('pki.ca.ca_certificate')).toBe(true);

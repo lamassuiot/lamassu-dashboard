@@ -5,7 +5,7 @@ import type { ShellApi } from '@lamassuiot/mfe-sdk';
 import { useConfig } from '@/contexts/ConfigContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { hasCapability, useCapabilities } from '@/contexts/CapabilitiesContext';
-import { getStoredAccessToken } from '@/lib/auth-session';
+import { getStoredAccessToken, isAuthEnabled } from '@/lib/auth-session';
 import { getPublicAPIUrl } from '@/lib/api-domains';
 import { sileo } from '@/lib/toast';
 
@@ -18,8 +18,9 @@ export function useShellApi(basePath: string): ShellApi {
 
   return useMemo<ShellApi>(
     () => ({
-      // Read at call time so silent token renewals reach the module.
-      getAccessToken: () => getStoredAccessToken(),
+      // Read at call time so silent token renewals reach the module. With auth disabled the shell sends no
+      // token, so neither may a module (a stale one from an earlier session can still be in storage).
+      getAccessToken: () => (isAuthEnabled() ? getStoredAccessToken() : null),
       apiBaseUrl,
       publicApiUrl: getPublicAPIUrl(),
       hasCapability: (key, action) => hasCapability(capabilities, key, action),

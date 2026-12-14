@@ -12,15 +12,31 @@ const moduleDescriptor = {
 async function configure(page: Page, manifest: unknown = { version: 1, modules: [moduleDescriptor] }) {
   await page.route('**/config.js', (route) => route.fulfill({
     contentType: 'application/javascript',
-    body: `window.lamassuConfig = ${JSON.stringify({ LAMASSU_AUTH_ENABLED: false, LAMASSU_AUTH_AUTHORITY: authority, LAMASSU_API: '' })};`,
+    body: `window.lamassuConfig = ${JSON.stringify({ LAMASSU_AUTH_ENABLED: true, LAMASSU_AUTH_AUTHORITY: authority, LAMASSU_API: '' })};`,
   }));
   await page.route('**/modules.json', (route) => route.fulfill({ json: manifest }));
   await page.route('**/ca/v1/stats', (route) => route.fulfill({ json: { integration: 'ready' } }));
-  await page.addInitScript(({ key }) => {
-    localStorage.setItem(key, JSON.stringify({ access_token: 'initial-token' }));
+  // The platform gate: the signed-in user may use the dashboard and view CA certificates.
+  await page.route('**/authz/v1/authz/match/capabilities/global', (route) => route.fulfill({
+    json: { global_actions: { 'pki.ca.ca_certificate': ['ui'] }, matched_principals: [] },
+  }));
+  // No identity provider runs in these tests: the session below is already signed in and never renewed.
+  await page.route(`${authority}/**`, (route) => route.abort());
+  await page.addInitScript(({ key, iss }) => {
+    // Only on the first load: later loads must keep what a test wrote (a renewed token).
+    if (!localStorage.getItem(key)) {
+      const now = Math.floor(Date.now() / 1000);
+      localStorage.setItem(key, JSON.stringify({
+        access_token: 'initial-token',
+        token_type: 'Bearer',
+        scope: 'openid profile email',
+        profile: { sub: 'e2e-user', iss, aud: 'frontend', iat: now, exp: now + 3600 },
+        expires_at: now + 3600,
+      }));
+    }
     document.cookie = 'lamassu_wizard_completed=true; path=/';
     document.cookie = 'theme=dark; path=/';
-  }, { key: storageKey });
+  }, { key: storageKey, iss: authority });
 }
 
 test('loads the built remote, navigates and reloads a deep link with the shell context', async ({ page }) => {
@@ -43,7 +59,11 @@ test('loads the built remote, navigates and reloads a deep link with the shell c
   await expect(page.locator('dd').filter({ hasText: 'dark' })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('heading', { name: 'PoC Service detail' })).toBeVisible();
-  await page.evaluate(({ key }) => localStorage.setItem(key, JSON.stringify({ access_token: 'renewed-token' })), { key: storageKey });
+  // What a silent renewal does: the stored session gets a new access token.
+  await page.evaluate(({ key }) => {
+    const session = JSON.parse(localStorage.getItem(key) ?? '{}');
+    localStorage.setItem(key, JSON.stringify({ ...session, access_token: 'renewed-token' }));
+  }, { key: storageKey });
   await page.getByRole('link', { name: 'Back to PoC Service' }).click();
   await expect.poll(() => requests).toContain('Bearer renewed-token');
 });
