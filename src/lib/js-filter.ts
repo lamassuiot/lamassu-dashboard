@@ -9,26 +9,11 @@
  * `fetch` is intact. This limits the blast radius of a pasted filter; it is not a hardened sandbox.
  */
 
-/** Exported so tests can run the real worker script; not part of the public API. */
-export const WORKER_SOURCE = `
-for (const name of ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'importScripts', 'indexedDB', 'caches', 'Worker', 'SharedWorker']) {
-  try { Object.defineProperty(self, name, { value: undefined, configurable: false }); } catch (e) { /* already locked */ }
-}
-self.onmessage = (message) => {
-  const { mode, source, event } = message.data;
-  try {
-    const filter = new Function('event', 'return (' + source + ')(event)');
-    if (mode === 'check') {
-      self.postMessage({ ok: true });
-      return;
-    }
-    const value = filter(event);
-    self.postMessage({ ok: true, returnType: typeof value, match: value === true });
-  } catch (error) {
-    self.postMessage({ ok: false, error: error instanceof Error ? error.message : String(error) });
-  }
-};
-`;
+/**
+ * The worker script, served from public/. It is not a blob: URL: blob workers inherit the page's
+ * Content Security Policy, which forbids `new Function`, while this file gets its own (nginx.conf).
+ */
+export const WORKER_URL = '/workers/js-filter.js';
 
 const DEFAULT_TIMEOUT_MS = 1000;
 
@@ -47,13 +32,11 @@ function callWorker(request: { mode: 'check' | 'run'; source: string; event?: un
   }
 
   return new Promise(resolve => {
-    const url = URL.createObjectURL(new Blob([WORKER_SOURCE], { type: 'text/javascript' }));
     let worker: Worker;
     try {
-      worker = new Worker(url);
+      worker = new Worker(WORKER_URL);
     } catch (error) {
-      // Throws synchronously when the page's Content Security Policy forbids blob workers.
-      URL.revokeObjectURL(url);
+      // Throws synchronously when the page's Content Security Policy forbids the worker.
       resolve({
         ok: false,
         error: error instanceof Error ? error.message : 'Could not start a Web Worker.',
@@ -68,7 +51,6 @@ function callWorker(request: { mode: 'check' | 'run'; source: string; event?: un
       settled = true;
       clearTimeout(timer);
       worker.terminate();
-      URL.revokeObjectURL(url);
       resolve(reply);
     };
 
@@ -77,7 +59,7 @@ function callWorker(request: { mode: 'check' | 'run'; source: string; event?: un
       timeoutMs,
     );
     worker.onmessage = message => finish(message.data as WorkerReply);
-    // Fires when the worker script itself fails to load or run, e.g. a CSP violation on the blob URL.
+    // Fires when the worker script itself fails to load or run, e.g. a CSP violation.
     worker.onerror = error => finish({ ok: false, error: error.message || 'Filter failed to run.', unavailable: true });
 
     try {
