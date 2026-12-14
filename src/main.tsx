@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router';
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router';
 import '@fontsource-variable/inter/index.css';
 import '@fontsource-variable/roboto/index.css';
 import '@fontsource-variable/jetbrains-mono/index.css';
@@ -9,6 +9,7 @@ import '@fontsource-variable/manrope/index.css';
 import RootLayout from './app/layout';
 import { ModulesProvider, useModules } from './contexts/ModulesContext';
 import { renderModuleRoutes } from './components/modules/module-routes';
+import { UnmatchedRoute } from './components/modules/UnmatchedRoute';
 import DeviceDetailsLayout from './app/devices/details/layout';
 import { LoadingBar } from '@/components/shared/LoadingBar';
 
@@ -48,10 +49,7 @@ function LegacyKmsKeysRedirect() {
 }
 
 function AppRoutes() {
-  const { status, modules } = useModules();
-
-  // Wait for the manifest so a deep link into an external module is not shown as "Page not found".
-  if (status === 'loading') return <PageLoader />;
+  const { modules } = useModules();
 
   return (
     <>
@@ -69,7 +67,7 @@ function AppRoutes() {
         </Route>
         <Route path="/kms/keys/*" element={<LegacyKmsKeysRedirect />} />
         {renderModuleRoutes(modules)}
-        <Route path="*" element={<main className="p-6"><h1 className="text-lg font-semibold">Page not found</h1><Link to="/" className="text-primary underline">Go to dashboard</Link></main>} />
+        <Route path="*" element={<UnmatchedRoute loader={<PageLoader />} />} />
       </Routes>
     </>
   );

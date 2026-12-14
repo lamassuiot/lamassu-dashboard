@@ -89,6 +89,26 @@ test('renders @lamassuiot/ui from the shell instead of bundling a copy into the 
   for (const source of await Promise.all(moduleScripts)) expect(source.includes('group/badge')).toBe(false);
 });
 
+test('renders built-in pages without waiting for a slow manifest, and holds unknown paths until it arrives', async ({ page }) => {
+  await configure(page);
+  let releaseManifest = () => {};
+  const manifestHeld = new Promise<void>((resolve) => { releaseManifest = resolve; });
+  await page.route('**/modules.json', async (route) => {
+    await manifestHeld;
+    await route.fulfill({ json: { version: 1, modules: [moduleDescriptor] } });
+  });
+
+  await page.goto('/tools/certificate-viewer');
+  await expect(page.getByRole('heading', { name: 'Certificate Analysis Tool' })).toBeVisible();
+
+  // A deep link into a module is not "Page not found" while the manifest is still on its way.
+  await page.goto('/poc-service');
+  await expect(page.getByRole('status', { name: 'Loading page' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Page not found' })).toHaveCount(0);
+  releaseManifest();
+  await expect(page.getByRole('heading', { name: 'PoC Service', exact: true })).toBeVisible();
+});
+
 test('continues to render built-in pages when the manifest is invalid', async ({ page }) => {
   await configure(page, { version: 999, modules: [moduleDescriptor] });
   await page.goto('/poc-service');
