@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import { AlertTriangle, LayoutTemplate } from 'lucide-react';
 import { useShell } from '@lamassuiot/mfe-sdk';
-import { Alert, AlertDescription, AlertTitle, BlockSkeleton, BreadcrumbPage, DetailInfoRow, DetailInfoRows, ListPageHero } from '@lamassuiot/ui';
+import { Alert, AlertAction, AlertDescription, AlertTitle, BlockSkeleton, BreadcrumbPage, Button, DetailInfoRow, DetailInfoRows, ListPageHero } from '@lamassuiot/ui';
 import { apiGet } from '../lib/api';
 
 /**
@@ -13,15 +13,24 @@ export function HomePage() {
   const [stats, setStats] = useState<Record<string, unknown> | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const [attempt, setAttempt] = useState(0);
+
   // `shell` is a new object whenever the theme or capabilities change: read it through an effect event so
-  // only a different API base URL refetches (the token is still read at call time).
+  // only a different API base URL (or Retry) refetches. The token is still read at call time.
   const loadStats = useEffectEvent(() => apiGet<Record<string, unknown>>(shell, '/ca/v1/stats'));
+
+  const retry = () => {
+    setError(null);
+    setAttempt((n) => n + 1);
+  };
 
   useEffect(() => {
     let cancelled = false;
     loadStats()
       .then((data) => {
-        if (!cancelled) setStats(data);
+        if (cancelled) return;
+        setError(null);
+        setStats(data);
       })
       .catch((e: unknown) => {
         if (!cancelled) setError(e instanceof Error ? e.message : String(e));
@@ -29,7 +38,7 @@ export function HomePage() {
     return () => {
       cancelled = true;
     };
-  }, [shell.apiBaseUrl]);
+  }, [shell.apiBaseUrl, attempt]);
 
   return (
     <BreadcrumbPage items={[{ label: 'Home', href: '/' }, { label: 'Template module' }]} className="mfe:space-y-6">
@@ -39,6 +48,9 @@ export function HomePage() {
           <AlertTriangle />
           <AlertTitle>Could not load the statistics</AlertTitle>
           <AlertDescription>{error}</AlertDescription>
+          <AlertAction>
+            <Button variant="outline" size="xs" onClick={retry}>Retry</Button>
+          </AlertAction>
         </Alert>
       )}
       {!error && !stats && <BlockSkeleton label="Loading…" className="mfe:h-24" />}

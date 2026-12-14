@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { ShellProvider, type ShellApi } from '@lamassuiot/mfe-sdk';
 import { fakeShell } from '../test-fixtures';
@@ -55,5 +55,17 @@ describe('HomePage', () => {
     rerender(page(fakeShell({ apiBaseUrl: 'https://other.test' })));
     await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2));
     expect(fetchSpy).toHaveBeenLastCalledWith('https://other.test/ca/v1/stats', { headers: { Authorization: 'Bearer tok' } });
+  });
+
+  it('recovers from a failed load with Retry', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response('{}', { status: 401 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ total: 7 }), { status: 200 }));
+    renderPage();
+    expect(await screen.findByRole('alert')).toHaveTextContent('HTTP 401');
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('7')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 });

@@ -10,15 +10,24 @@ export function HomePage() {
   const [stats, setStats] = useState<Record<string, unknown> | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const [attempt, setAttempt] = useState(0);
+
   // `shell` is a new object whenever the theme or capabilities change: read it through an effect event so
-  // only a different API base URL refetches (the token is still read at call time).
+  // only a different API base URL (or Retry) refetches. The token is still read at call time.
   const loadStats = useEffectEvent(() => apiGet<Record<string, unknown>>(shell, '/ca/v1/stats'));
+
+  const retry = () => {
+    setError(null);
+    setAttempt((n) => n + 1);
+  };
 
   useEffect(() => {
     let cancelled = false;
     loadStats()
       .then((data) => {
-        if (!cancelled) setStats(data);
+        if (cancelled) return;
+        setError(null);
+        setStats(data);
       })
       .catch((e: unknown) => {
         if (!cancelled) setError(e instanceof Error ? e.message : String(e));
@@ -26,7 +35,7 @@ export function HomePage() {
     return () => {
       cancelled = true;
     };
-  }, [shell.apiBaseUrl]);
+  }, [shell.apiBaseUrl, attempt]);
 
   return (
     <div className="mfe:space-y-4">
@@ -38,7 +47,12 @@ export function HomePage() {
         Go to detail
       </Link>
       <div className="mfe:rounded-lg mfe:border mfe:bg-card mfe:p-4 mfe:text-card-foreground">
-        {error && <p role="alert" className="mfe:text-destructive">{error}</p>}
+        {error && (
+          <div className="mfe:flex mfe:items-center mfe:gap-3">
+            <p role="alert" className="mfe:text-destructive">{error}</p>
+            <button type="button" onClick={retry} className="mfe:text-primary mfe:underline">Retry</button>
+          </div>
+        )}
         {!error && !stats && <p className="mfe:text-muted-foreground">Loading…</p>}
         {stats && (
           <dl className="mfe:grid mfe:grid-cols-2 mfe:gap-2">
