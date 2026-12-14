@@ -34,6 +34,14 @@ describe('parseManifest', () => {
     ['name starting with a digit', { ...valid, name: '1abc' }],
     ['basePath without a leading slash', { ...valid, basePath: 'poc' }],
     ['basePath equal to /', { ...valid, basePath: '/' }],
+    ['basePath with an empty segment', { ...valid, basePath: '//poc' }],
+    ['basePath with an empty inner segment', { ...valid, basePath: '/poc//x' }],
+    ['basePath with a query', { ...valid, basePath: '/poc?x=1' }],
+    ['basePath with a fragment', { ...valid, basePath: '/poc#z' }],
+    ['basePath with a route parameter', { ...valid, basePath: '/:id' }],
+    ['basePath with a splat', { ...valid, basePath: '/poc/*' }],
+    ['basePath with a dot segment', { ...valid, basePath: '/poc/..' }],
+    ['basePath with a space', { ...valid, basePath: '/my poc' }],
     ['empty entry', { ...valid, entry: '' }],
     ['empty nav.label', { ...valid, nav: { ...valid.nav, label: '' } }],
     ['empty nav.group', { ...valid, nav: { ...valid.nav, group: '' } }],
@@ -72,9 +80,12 @@ describe('parseManifest', () => {
     expect(onInvalid).toHaveBeenCalledOnce();
   });
 
-  it('keeps inner slashes and handles long runs of them in linear time', () => {
-    const basePath = `${'/'.repeat(200_000)}poc`;
-    expect(parseManifest(manifest([{ ...valid, basePath }]))[0].basePath).toBe(basePath);
+  it('accepts a nested basePath', () => {
+    expect(parseManifest(manifest([{ ...valid, basePath: '/enterprise/poc-service.v2' }]))[0].basePath).toBe('/enterprise/poc-service.v2');
+  });
+
+  it('rejects a long run of slashes in linear time', () => {
+    expect(parseManifest(manifest([{ ...valid, basePath: `${'/'.repeat(200_000)}poc` }]))).toEqual([]);
   });
 
   it('drops a later entry with a duplicate name and reports it', () => {

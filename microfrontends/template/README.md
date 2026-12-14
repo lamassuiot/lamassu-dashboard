@@ -15,7 +15,7 @@ token, API URLs and permissions through the `@lamassuiot/mfe-sdk` contract.
 2. In `package.json` change `name` to `@lamassu/mfe-<my-module>`.
 3. In `module.json` set:
    - `name`: Module Federation name. Must match `^[A-Za-z_][A-Za-z0-9_]*$` (use underscores, not dashes) and be unique.
-   - `basePath`: route the module is mounted under (e.g. `/my-module`). It must not start with a built-in route such as `/devices`.
+   - `basePath`: route the module is mounted under (e.g. `/my-module`). It must not start with a built-in route such as `/devices`, and its segments may only contain letters, digits, `-`, `_`, `.` and `~`.
    - `nav`: sidebar `group` (an existing one such as `PKI`, or a new one), `label`, optional `icon` (a lucide name known to the shell, falls back to a puzzle icon) and optional `uiAuthzCapabilities` (hide the entry unless the user has `ui` on that capability).
    - `entry`: change the port in `http://localhost:<port>/remoteEntry.js` to your `DEV_PORT`.
 4. In `vite.config.ts` set `DEV_PORT` to a free port (each module needs its own).
