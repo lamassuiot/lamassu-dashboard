@@ -62,6 +62,21 @@ describe('parseManifest', () => {
     expect(parseManifest(manifest([{ ...valid, basePath: '/poc/' }]))[0].basePath).toBe('/poc');
   });
 
+  it('removes every trailing slash from basePath', () => {
+    expect(parseManifest(manifest([{ ...valid, basePath: '/poc///' }]))[0].basePath).toBe('/poc');
+  });
+
+  it('drops a basePath made only of slashes', () => {
+    const onInvalid = vi.fn();
+    expect(parseManifest(manifest([{ ...valid, basePath: '///' }]), onInvalid)).toEqual([]);
+    expect(onInvalid).toHaveBeenCalledOnce();
+  });
+
+  it('keeps inner slashes and handles long runs of them in linear time', () => {
+    const basePath = `${'/'.repeat(200_000)}poc`;
+    expect(parseManifest(manifest([{ ...valid, basePath }]))[0].basePath).toBe(basePath);
+  });
+
   it('drops a later entry with a duplicate name and reports it', () => {
     const onInvalid = vi.fn();
     const dup = { ...valid, basePath: '/another' };

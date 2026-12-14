@@ -22,7 +22,8 @@ export function ModulesProvider({
 
   useEffect(() => {
     let cancelled = false;
-    loadModulesManifest(reservedFirstSegments)
+    // Loading failures are already handled: the chain always ends in the ready state.
+    void loadModulesManifest(reservedFirstSegments)
       .catch((): ModuleDescriptor[] => [])
       .then((modules) => {
         if (cancelled) return;

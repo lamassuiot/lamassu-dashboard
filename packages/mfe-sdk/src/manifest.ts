@@ -20,11 +20,18 @@ export interface ModuleDescriptor {
 /** `entry` is executed as code in the dashboard origin: accept only http(s) URLs or paths that actually parse. */
 function isLoadableEntry(entry: string): boolean {
   try {
-    const { protocol } = new URL(entry, 'http://base.invalid');
+    const { protocol } = new URL(entry, 'https://base.invalid');
     return protocol === 'http:' || protocol === 'https:';
   } catch {
     return false;
   }
+}
+
+/** A loop instead of `/\/+$/`, whose backtracking is quadratic on long runs of inner slashes. */
+function trimTrailingSlashes(path: string): string {
+  let end = path.length;
+  while (end > 0 && path[end - 1] === '/') end--;
+  return path.slice(0, end);
 }
 
 const descriptorSchema = z.object({
@@ -32,7 +39,7 @@ const descriptorSchema = z.object({
   entry: z.string().min(1, 'entry must not be empty').refine(isLoadableEntry, 'entry must be an http(s) URL or a path'),
   basePath: z
     .string()
-    .transform((p) => p.replace(/\/+$/, ''))
+    .transform(trimTrailingSlashes)
     .refine((p) => p.startsWith('/') && p.length > 1, 'basePath must start with "/" and not be "/"'),
   nav: z.object({
     group: z.string().min(1, 'nav.group must not be empty'),
