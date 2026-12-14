@@ -34,6 +34,7 @@
     "@fontsource-variable/roboto": "^5.3.0",
     "@hookform/resolvers": "^7.0.12",
     "@lamassuiot/mfe-sdk": "workspace:*",
+    "@lamassuiot/ui": "workspace:*",
     "@module-federation/runtime": "^2.9.3",
     "@module-federation/vite": "^1.23.11",
     "@monaco-editor/react": "^4.6.0",

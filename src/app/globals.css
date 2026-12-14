@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+/* Shared components live outside src/; the shell's stylesheet must carry their classes for the microfrontends too. */
+@source "../../packages/ui/src";
 
 @custom-variant dark (&:where(.dark, .dark *));
 

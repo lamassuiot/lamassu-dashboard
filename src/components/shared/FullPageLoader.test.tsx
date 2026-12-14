@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 
 const SLOW_HINT = /taking longer than usual/i;
@@ -12,6 +12,12 @@ async function loadLoader() {
 const advance = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
 
 describe('FullPageLoader slow-loading hints', () => {
+  // Transform the module graph (it includes @lamassuiot/ui) once, outside the per-test timeout;
+  // `vi.resetModules()` then only re-evaluates the cached modules.
+  beforeAll(async () => {
+    await import('./FullPageLoader');
+  }, 30_000);
+
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'setTimeout', 'clearTimeout', 'performance'] });
   });

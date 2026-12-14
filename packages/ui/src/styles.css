@@ -1,0 +1,9 @@
+/*
+ * Tailwind setup the components need, for pages that are NOT rendered inside the dashboard
+ * (for example a module's standalone development page). The dashboard shell already includes all
+ * of this, so a federated module must not import it.
+ * Import after `tailwindcss` and `@lamassuiot/mfe-sdk/theme.css`; requires `shadcn` and `tw-animate-css`.
+ */
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+@source './';

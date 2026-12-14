@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { ShellProvider } from '@lamassuiot/mfe-sdk';
 import { fakeShell } from '../test-fixtures';
 import { HomePage } from './HomePage';
 
-const renderPage = () => render(<ShellProvider value={fakeShell()}><HomePage /></ShellProvider>);
+// The page uses the dashboard's breadcrumb links, so it needs a router like inside the shell.
+const renderPage = () => render(<MemoryRouter><ShellProvider value={fakeShell()}><HomePage /></ShellProvider></MemoryRouter>);
 
 afterEach(() => vi.restoreAllMocks());
 

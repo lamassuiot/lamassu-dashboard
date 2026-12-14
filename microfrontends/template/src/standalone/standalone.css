@@ -1,0 +1,13 @@
+/*
+ * Dev only (`pnpm dev:standalone`): in the dashboard the shell provides preflight, the theme and every class
+ * used by @lamassuiot/ui. Standalone there is no shell, so build them here.
+ */
+@import 'tailwindcss';
+@import '@lamassuiot/mfe-sdk/theme.css';
+@import '@lamassuiot/ui/styles.css';
+
+/* What the shell's own stylesheet adds on top (see the dashboard's globals.css). */
+@layer base {
+  *, ::before, ::after { border-color: var(--color-border); }
+  body { background-color: var(--color-background); color: var(--color-foreground); }
+}

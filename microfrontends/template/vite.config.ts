@@ -26,11 +26,14 @@ export default defineConfig(({ mode }) => ({
             // Without this the dev server crashes in @module-federation/dts-plugin.
             dts: false,
             exposes: { './module': './src/module.tsx' },
-            // Must match the shell: only these three are shared; the shell's copies are the ones used.
+            // Must match the shell; the shell's copies are the ones used.
             shared: {
               react: { singleton: true, requiredVersion: '^19' },
               'react-dom': { singleton: true, requiredVersion: '^19' },
               'react-router': { singleton: true, requiredVersion: '^8' },
+              // The dashboard's own components: never bundled here (`import: false`), always the shell's
+              // instance, styled by the shell's stylesheet.
+              '@lamassuiot/ui': { singleton: true, import: false, requiredVersion: '^1' },
             },
           }),
         ]),
