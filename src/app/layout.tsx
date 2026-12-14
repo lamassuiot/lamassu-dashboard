@@ -36,7 +36,7 @@ import { ThemeToggle } from '@/components/shared/ThemeToggle';
 import { useConfig } from '@/contexts/ConfigContext';
 import { IdentifierDisplayProvider, useIdentifierDisplay } from '@/contexts/IdentifierDisplayContext';
 import { useUIPreferences, type UIFontFamily } from '@/contexts/UIPreferencesContext';
-import { FileText, Landmark, HomeIcon, ChevronsLeft, ChevronsRight, Router, KeyRound, ScrollTextIcon, LogIn, LogOut, Loader2, Cpu, Info, BellRing, User, Blocks, Binary, GitCommit, PlaySquare, Layers, ClipboardCheck, ClipboardList, Workflow, BookOpen, Lock, UserCheck, TestTube2, Copy, Check, Type, ZoomIn, Minus, Plus, ShieldCheck } from 'lucide-react';
+import { FileText, Landmark, HomeIcon, ChevronsLeft, ChevronsRight, Router, KeyRound, ScrollTextIcon, LogIn, LogOut, Loader2, Cpu, Info, BellRing, User, Blocks, Binary, PlaySquare, Layers, ClipboardCheck, ClipboardList, Workflow, BookOpen, Lock, UserCheck, TestTube2, Copy, Check, Type, ZoomIn, Minus, Plus, ShieldCheck } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
@@ -67,8 +67,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
-import { BackendStatusDialog } from '@/components/shared/BackendStatusDialog';
-import { VersionInfoDialog } from '@/components/shared/VersionInfoDialog';
+import { SystemInfoDialog } from '@/components/shared/SystemInfoDialog';
 import { VERSION_INFO } from '@/lib/version';
 import { InitializationWizard } from '@/components/home/InitializationWizard';
 import { fetchCaStatsSummary } from '@/lib/ca-data';
@@ -300,8 +299,7 @@ const MainLayoutContent = ({ children, isWizardMode, globalCapabilities, matched
   const pathname = usePathname();
   const router = useRouter();
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
-  const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
-  const [isVersionModalOpen, setIsVersionModalOpen] = useState(false);
+  const [isSystemInfoOpen, setIsSystemInfoOpen] = useState(false);
   const [avatarError, setAvatarError] = useState(false);
   const [tokenCopied, setTokenCopied] = useState(false);
   const [bashExportCopied, setBashExportCopied] = useState(false);
@@ -540,13 +538,9 @@ const MainLayoutContent = ({ children, isWizardMode, globalCapabilities, matched
                   <User className="mr-2 h-4 w-4" />
                   <span>Profile / Token Claims</span>
                 </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setIsVersionModalOpen(true)}>
-                  <GitCommit className="mr-2 h-4 w-4" />
-                  <span>Version Info</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setIsStatusModalOpen(true)}>
+                <DropdownMenuItem onSelect={() => setIsSystemInfoOpen(true)}>
                   <Info className="mr-2 h-4 w-4" />
-                  <span>Backend Services</span>
+                  <span>System Information</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={handleRunWizard}>
                   <PlaySquare className="mr-2 h-4 w-4" />
@@ -821,8 +815,7 @@ const MainLayoutContent = ({ children, isWizardMode, globalCapabilities, matched
 
         </DialogContent>
       </Dialog>
-      <BackendStatusDialog isOpen={isStatusModalOpen} onOpenChange={setIsStatusModalOpen} />
-      <VersionInfoDialog isOpen={isVersionModalOpen} onOpenChange={setIsVersionModalOpen} versionInfo={VERSION_INFO} />
+      <SystemInfoDialog isOpen={isSystemInfoOpen} onOpenChange={setIsSystemInfoOpen} versionInfo={VERSION_INFO} />
     </SidebarProvider>
     </TooltipProvider>
   );

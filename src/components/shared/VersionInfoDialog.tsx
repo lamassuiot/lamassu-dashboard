@@ -2,21 +2,12 @@
 'use client';
 
 import React, { useState, useCallback } from 'react';
-import {
-  Dialog,
-  DialogContent,
-  DialogClose,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Copy, Check } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import type { VersionInfo } from '@/lib/version';
-import { format, parseISO } from 'date-fns';
-import { DialogBrandHeader } from '@/components/shared/DialogBrandHeader';
+import { DateDisplay } from '@/components/shared/DateDisplay';
 
-interface VersionInfoDialogProps {
-  isOpen: boolean;
-  onOpenChange: (isOpen: boolean) => void;
+interface VersionInfoContentProps {
   versionInfo: VersionInfo;
 }
 
@@ -32,7 +23,7 @@ function CopyButton({ value }: { value: string }) {
   return (
     <button
       onClick={handleCopy}
-      className="opacity-0 group-hover:opacity-100 transition-opacity ml-2 text-muted-foreground hover:text-foreground"
+      className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity ml-2 text-muted-foreground hover:text-foreground"
       aria-label="Copy to clipboard"
     >
       {copied ? <Check className="h-3 w-3 text-green-500" /> : <Copy className="h-3 w-3" />}
@@ -55,39 +46,14 @@ function PropertyRow({ label, children }: { label: string; children: React.React
   return (
     <div className="group flex items-center justify-between py-2.5 px-1 rounded hover:bg-muted/40 transition-colors">
       <span className="text-sm text-muted-foreground w-36 shrink-0">{label}</span>
-      <div className="flex items-center">{children}</div>
+      <div className="flex min-w-0 items-center justify-end">{children}</div>
     </div>
   );
 }
 
-export const VersionInfoDialog: React.FC<VersionInfoDialogProps> = ({
-  isOpen,
-  onOpenChange,
-  versionInfo,
-}) => {
+export const VersionInfoContent: React.FC<VersionInfoContentProps> = ({ versionInfo }) => {
   return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg overflow-hidden p-0 gap-0" showCloseButton={false}>
-
-        <DialogBrandHeader
-          title={versionInfo.appName}
-          subtitle="System Information"
-          action={
-            <div className="flex items-center gap-2">
-              <Badge className="border-header-foreground/20 bg-header-foreground/5 font-mono text-header-foreground">
-                v{versionInfo.version}
-              </Badge>
-              <Badge
-                variant={versionInfo.isDirty ? 'warning' : 'success'}
-                dot
-                className={versionInfo.isDirty ? 'bg-amber-500/20 text-amber-300' : 'bg-emerald-500/20 text-emerald-300'}
-              >
-                {versionInfo.isDirty ? 'Dirty' : 'Clean'}
-              </Badge>
-            </div>
-          }
-        />
-
+    <>
         {/* Body */}
         <div className="px-5 pb-4 pt-1">
           <SectionLabel>Release</SectionLabel>
@@ -103,9 +69,7 @@ export const VersionInfoDialog: React.FC<VersionInfoDialogProps> = ({
           </PropertyRow>
 
           <PropertyRow label="Build Time">
-            <span className="font-mono text-sm text-foreground">
-              {(() => { try { return format(parseISO(versionInfo.buildTime), 'yyyy-MM-dd HH:mm:ss'); } catch { return versionInfo.buildTime; } })()} UTC
-            </span>
+            <DateDisplay date={versionInfo.buildTime} showRelative className="text-sm" relativeClassName="text-xs" />
           </PropertyRow>
 
           <SectionLabel>Source Control</SectionLabel>
@@ -116,33 +80,13 @@ export const VersionInfoDialog: React.FC<VersionInfoDialogProps> = ({
           </PropertyRow>
 
           <PropertyRow label="Short SHA">
-            <code className="font-mono text-sm text-foreground bg-muted px-1.5 py-0.5 rounded">
+            <Badge variant="secondary" className="font-mono">
               {versionInfo.shortCommit}
-            </code>
+            </Badge>
             <CopyButton value={versionInfo.shortCommit} />
           </PropertyRow>
-
-          <PropertyRow label="Full SHA">
-            <code className="font-mono text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded truncate max-w-[220px]">
-              {versionInfo.commit}
-            </code>
-            <CopyButton value={versionInfo.commit} />
-          </PropertyRow>
         </div>
 
-        {/* Footer */}
-        <div className="border-t bg-muted/20 px-5 py-3.5 flex items-center justify-between">
-          <span className="text-xs text-muted-foreground/60 font-mono">
-            lamassu-pki · {versionInfo.shortCommit}
-          </span>
-          <DialogClose asChild>
-            <Button variant="secondary">
-              Close
-            </Button>
-          </DialogClose>
-        </div>
-
-      </DialogContent>
-    </Dialog>
+    </>
   );
 };
