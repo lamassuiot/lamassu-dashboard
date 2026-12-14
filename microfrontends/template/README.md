@@ -36,7 +36,7 @@ token, API URLs and permissions through the `@lamassuiot/mfe-sdk` contract.
 
 ## Rules that keep modules compatible
 
-- `modules.json` is code-equivalent configuration: the dashboard downloads and runs each `entry` inside its own origin (which holds the user's tokens). Protect that file like the dashboard image, prefer same-origin entries (`/ui/modules/<name>/<version>/remoteEntry.js`) with a `script-src 'self'` CSP, and use cross-origin entries (`http://localhost:<port>/…`) only for development. Entries that are not `http(s)` URLs or paths are ignored.
+- `modules.json` is code-equivalent configuration: the dashboard downloads and runs each `entry` inside its own origin (which holds the user's tokens). Protect that file like the dashboard image. The dashboard image sends a Content-Security-Policy (`script-src 'self'`, see `nginx.conf`), so a deployed entry must be same-origin (`/ui/modules/<name>/<version>/remoteEntry.js`, routed by the gateway); the browser blocks any other origin and the module shows its load error. Cross-origin entries (`http://localhost:<port>/…`) work only with the development server (`pnpm dev`), which sends no policy. Entries that are not `http(s)` URLs or paths are ignored.
 
 - Share only `react`, `react-dom`, `react-router` and `@lamassuiot/ui` (already configured, same ranges as the shell). Their major versions are part of the contract: when the shell changes one, the SDK major changes and modules must be rebuilt.
 - Never read the token once and keep it: call `shell.getAccessToken()` for every request (tokens are renewed silently).

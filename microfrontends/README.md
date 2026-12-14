@@ -17,8 +17,19 @@ pnpm test:e2e
 ```
 
 The suite serves the built artifacts on ports 19002 and 19010. It supplies test-only
-configuration, manifest and API responses; authentication is disabled and token
-renewal is simulated in browser storage, so this is not an end-to-end OIDC test.
+configuration, manifest and API responses. Authentication is enabled with a signed-in
+session placed in browser storage, and token renewal is simulated there; no identity
+provider runs, so this is not an end-to-end OIDC test. `vite preview` sends no
+Content-Security-Policy, so the suite can load the remote from another port.
+
+## Content-Security-Policy
+
+The dashboard image (`nginx.conf`) only lets the page run same-origin scripts, plus
+WebAssembly and the pinned Monaco editor build on jsDelivr. A module therefore has to
+be served from the dashboard's origin in a deployment (`/ui/modules/<name>/<version>/`);
+an `entry` on another origin is blocked by the browser even if `modules.json` lists
+it. `src/lib/csp.test.ts` checks the policy, including that the Monaco version it
+allows is the one `@monaco-editor/react` loads.
 Playwright retains traces in `test-results/` when a test fails.
 
 ## Module diagnostics
