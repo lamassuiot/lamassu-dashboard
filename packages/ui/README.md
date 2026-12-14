@@ -49,6 +49,17 @@ working; new code may import from `@lamassuiot/ui` directly.
 ## Releasing
 
 `pnpm --filter @lamassuiot/ui build` produces `dist/` (ESM and type declarations), and `pnpm pack`
-uses `publishConfig` to point the exports at it. There is no publish workflow yet: until one exists
-(like **Publish microfrontend SDK** for `@lamassuiot/mfe-sdk`), external modules consume a packed
-tarball.
+uses `publishConfig` to point the exports at it. Build and verify the package from the repository
+root:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm verify:ui-package
+```
+
+Set the version in `packages/ui/package.json` according to the compatibility policy above and merge
+the change to the repository's default branch. The manually triggered **Publish UI components**
+workflow (`publish-ui.yml`) packages the default branch, checks its version and publishes to GitHub
+Packages. Version numbers are immutable; publish a new version instead of replacing one. New GitHub
+packages are private by default; configure visibility and consumer repository access in package
+settings after the first publication.

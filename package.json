@@ -23,7 +23,8 @@
     "version:generate": "node scripts/generate-version.js",
     "verify:lockfile-platforms": "node scripts/verify-lockfile-platforms.js",
     "test:e2e": "playwright test",
-    "verify:mfe-package": "node scripts/verify-mfe-package.mjs"
+    "verify:mfe-package": "node scripts/verify-mfe-package.mjs",
+    "verify:ui-package": "node scripts/verify-ui-package.mjs"
   },
   "dependencies": {
     "@dagrejs/dagre": "^3.1.4",
