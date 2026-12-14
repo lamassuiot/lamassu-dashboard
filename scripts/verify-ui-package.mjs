@@ -15,12 +15,13 @@ try {
   writeFileSync(join(temp, 'package.json'), JSON.stringify({ private: true, type: 'module' }));
   const peers = ['react', 'react-dom', 'react-router', '@types/react', '@types/react-dom'].map(installed);
   run('npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund', archive, ...peers], temp);
+  // Every export modules may import (packages/ui/exports.contract.json) must survive packing.
+  const contract = JSON.parse(readFileSync(join(root, 'packages/ui/exports.contract.json'), 'utf8'));
   writeFileSync(join(temp, 'consumer.mjs'), `
-    import { Button, Table, BreadcrumbPage, ListPageHero, MasterDetailLayout, cn } from '@lamassuiot/ui';
-    for (const [name, value] of Object.entries({ Button, Table, BreadcrumbPage, ListPageHero, MasterDetailLayout, cn })) {
-      if (!value) throw new Error(\`@lamassuiot/ui does not export \${name}\`);
-    }
-    if (cn('a', false, 'b') !== 'a b') throw new Error('cn is invalid');
+    import * as ui from '@lamassuiot/ui';
+    const missing = ${JSON.stringify(contract)}.filter((name) => !(name in ui));
+    if (missing.length > 0) throw new Error(\`@lamassuiot/ui does not export: \${missing.join(', ')}\`);
+    if (ui.cn('a', false, 'b') !== 'a b') throw new Error('cn is invalid');
     import.meta.resolve('@lamassuiot/ui/styles.css');
     import.meta.resolve('@lamassuiot/ui/theme.css');
   `);

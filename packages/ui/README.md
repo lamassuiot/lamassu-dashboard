@@ -44,6 +44,11 @@ new optional props) are minor versions. Removing or renaming a component or prop
 behaviour in a breaking way, requires a new major version, which the shell's `requiredVersion`
 range then rejects for modules built against the old one.
 
+`exports.contract.json` lists every export modules may import, and `src/contract.test.tsx` pins the
+behaviour they rely on (variants, ARIA attributes, forwarded props). A removed export or changed
+output fails `pnpm test`; `pnpm verify:ui-package` checks the same exports survive packing. When you
+add a component, add its name to the contract file (a minor version).
+
 Components that depend on dashboard internals stay in the dashboard (`sidebar`, `toast`, `chart`,
 `form`, and the domain components in `src/components/shared`). Inside the dashboard, the old paths
 (`@/components/ui/*`, `@/components/shared/*`) re-export from this package, so existing imports keep
