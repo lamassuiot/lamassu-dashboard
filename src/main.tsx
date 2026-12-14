@@ -1,3 +1,5 @@
+// First: configures Zod before any schema is used.
+import './lib/zod-config';
 import React, { lazy, Suspense, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router';
