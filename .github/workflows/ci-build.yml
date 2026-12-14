@@ -38,3 +38,9 @@ jobs:
         run: pnpm test
       - name: Build project
         run: pnpm run build
+      - name: Build integration test remote
+        run: pnpm --filter @lamassu/mfe-poc-service build
+      - name: Install Chromium for integration tests
+        run: pnpm exec playwright install --with-deps --only-shell chromium
+      - name: Run headless microfrontend integration tests
+        run: pnpm test:e2e

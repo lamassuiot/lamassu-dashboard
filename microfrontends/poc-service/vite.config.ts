@@ -30,7 +30,7 @@ export default defineConfig(({ mode }) => ({
             shared: {
               react: { singleton: true, requiredVersion: '^19' },
               'react-dom': { singleton: true, requiredVersion: '^19' },
-              'react-router': { singleton: true, requiredVersion: '^7' },
+              'react-router': { singleton: true, requiredVersion: '^8' },
             },
           }),
         ]),

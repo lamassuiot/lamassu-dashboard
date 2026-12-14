@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { Link, MemoryRouter, Route, Routes } from 'react-router';
-import type { ModuleDefinition, ModuleDescriptor, ShellApi } from '@lamassu/mfe-sdk';
+import { SDK_CONTRACT_VERSION, type ModuleDefinition, type ModuleDescriptor, type ShellApi } from '@lamassu/mfe-sdk';
 import { loadModuleDefinition } from '@/lib/modules/federation';
 import { renderModuleRoutes } from './module-routes';
 
@@ -25,7 +25,7 @@ const poc: ModuleDescriptor = {
   nav: { group: 'ENTERPRISE', label: 'PoC Service' },
 };
 const definition = (over: Partial<ModuleDefinition> = {}): ModuleDefinition => ({
-  contractVersion: 1,
+  contractVersion: SDK_CONTRACT_VERSION,
   Root: ({ shell }) => <div>root:{shell.basePath}</div>,
   ...over,
 });
@@ -64,10 +64,10 @@ describe('RemoteModuleHost', () => {
 
   it('refuses a module built for another contract version without rendering it', async () => {
     const Root = vi.fn(() => <div>should not render</div>);
-    vi.mocked(loadModuleDefinition).mockResolvedValue(definition({ contractVersion: 99, Root }));
+    vi.mocked(loadModuleDefinition).mockResolvedValue(definition({ contractVersion: 1, Root }));
     renderHost();
     expect(await screen.findByText(/incompatible/i)).toBeInTheDocument();
-    expect(screen.getByText(/99/)).toBeInTheDocument();
+    expect(screen.getByText(/contract v1/)).toBeInTheDocument();
     expect(Root).not.toHaveBeenCalled();
   });
 
