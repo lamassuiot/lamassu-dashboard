@@ -22,17 +22,7 @@ export default defineConfig({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
-  server: {
-    port: 9002,
-    // Dev only: in deployments the gateway routes /infra/traces to VictoriaTraces (used by the traces module).
-    proxy: {
-      '/infra/traces': {
-        target: process.env.VICTORIA_TRACES_PROXY || 'http://127.0.0.1:19428',
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/infra\/traces/, ''),
-      },
-    },
-  },
+  server: { port: 9002 },
   preview: { port: 9002 },
   build: { outDir: 'out' },
 });
