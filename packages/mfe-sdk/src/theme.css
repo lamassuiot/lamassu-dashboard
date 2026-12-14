@@ -2,7 +2,7 @@
  * Tailwind v4 theme mapping shared by modules so utilities such as `bg-card`, `text-muted-foreground`
  * or `rounded-lg` resolve to the shell's CSS variables at runtime (light/dark included).
  * Import it after tailwindcss/theme.css in the module's stylesheet.
- * TODO: refactor - duplicated in src/app/globals.css (`@theme inline` block); keep in sync.
+ * Duplicated in src/app/globals.css (`@theme` blocks); css-sync.test.ts fails when the two drift apart.
  */
 @custom-variant dark (&:where(.dark, .dark *));
 

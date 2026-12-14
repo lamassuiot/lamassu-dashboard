@@ -2,7 +2,7 @@
  * Dev-only copy of the shell's CSS variables (colors, radius, fonts, header height), used by
  * `pnpm dev:standalone` so a module renders without the dashboard. In the dashboard these come
  * from the shell itself and this file is not loaded.
- * TODO: refactor - duplicated in src/app/globals.css (both `@layer base` token blocks, same order).
+ * Duplicated in src/app/globals.css (`:root` and `.dark` token blocks); css-sync.test.ts fails when they drift apart.
  */
 :root {
   --font-inter: 'Inter Variable', sans-serif;
