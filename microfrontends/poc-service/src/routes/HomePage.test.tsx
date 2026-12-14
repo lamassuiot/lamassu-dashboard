@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { ShellProvider } from '@lamassuiot/mfe-sdk';
+import { ShellProvider, type ShellApi } from '@lamassuiot/mfe-sdk';
 import { fakeShell } from '../test-fixtures';
 import { HomePage } from './HomePage';
 
@@ -40,5 +40,20 @@ describe('HomePage', () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 200 }));
     renderPage();
     expect(screen.getByRole('link', { name: /detail/i })).toHaveAttribute('href', '/poc-service/detail');
+  });
+
+  it('does not refetch when the shell changes theme, but does when the API base URL changes', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(JSON.stringify({ total: 7 }), { status: 200 }));
+    const page = (shell: ShellApi) => <MemoryRouter><ShellProvider value={shell}><HomePage /></ShellProvider></MemoryRouter>;
+    const { rerender } = render(page(fakeShell()));
+    expect(await screen.findByText('7')).toBeInTheDocument();
+    // The shell hands a new object whenever its theme or capabilities change.
+    rerender(page(fakeShell({ theme: 'dark' })));
+    rerender(page(fakeShell({ hasCapability: () => false })));
+    expect(screen.getByText('7')).toBeInTheDocument();
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    rerender(page(fakeShell({ apiBaseUrl: 'https://other.test' })));
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2));
+    expect(fetchSpy).toHaveBeenLastCalledWith('https://other.test/ca/v1/stats', { headers: { Authorization: 'Bearer tok' } });
   });
 });

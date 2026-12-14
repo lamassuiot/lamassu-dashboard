@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { AlertTriangle, LayoutTemplate } from 'lucide-react';
 import { useShell } from '@lamassuiot/mfe-sdk';
 import { Alert, AlertDescription, AlertTitle, BlockSkeleton, BreadcrumbPage, DetailInfoRow, DetailInfoRows, ListPageHero } from '@lamassuiot/ui';
@@ -13,9 +13,13 @@ export function HomePage() {
   const [stats, setStats] = useState<Record<string, unknown> | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // `shell` is a new object whenever the theme or capabilities change: read it through an effect event so
+  // only a different API base URL refetches (the token is still read at call time).
+  const loadStats = useEffectEvent(() => apiGet<Record<string, unknown>>(shell, '/ca/v1/stats'));
+
   useEffect(() => {
     let cancelled = false;
-    apiGet<Record<string, unknown>>(shell, '/ca/v1/stats')
+    loadStats()
       .then((data) => {
         if (!cancelled) setStats(data);
       })
@@ -25,7 +29,7 @@ export function HomePage() {
     return () => {
       cancelled = true;
     };
-  }, [shell]);
+  }, [shell.apiBaseUrl]);
 
   return (
     <BreadcrumbPage items={[{ label: 'Home', href: '/' }, { label: 'Template module' }]} className="mfe:space-y-6">
