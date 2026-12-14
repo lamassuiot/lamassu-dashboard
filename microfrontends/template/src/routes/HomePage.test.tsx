@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { ShellProvider } from '@lamassu/mfe-sdk';
+import { ShellProvider } from '@lamassuiot/mfe-sdk';
 import { fakeShell } from '../test-fixtures';
 import { HomePage } from './HomePage';
 

@@ -2,11 +2,11 @@
 
 Skeleton for a Lamassu dashboard module. The dashboard shell loads it at runtime
 (Module Federation), mounts it inside its own router and layout, and hands it the user's
-token, API URLs and permissions through the `@lamassu/mfe-sdk` contract.
+token, API URLs and permissions through the `@lamassuiot/mfe-sdk` contract.
 
-> This template currently lives in the dashboard repository and consumes the SDK as a
-> workspace package (`workspace:*`). To use it from another repository, the SDK has to be
-> published first.
+> This template uses the SDK as a workspace package (`workspace:*`). In another
+> repository, depend on a released `@lamassuiot/mfe-sdk` version and configure
+> GitHub Packages authentication as described in the SDK README.
 
 ## Create a module
 

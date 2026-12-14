@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { SDK_CONTRACT_VERSION } from '@lamassu/mfe-sdk';
+import { SDK_CONTRACT_VERSION } from '@lamassuiot/mfe-sdk';
 import { fakeShell } from './test-fixtures';
 import definition from './module';
 import manifest from '../module.json';

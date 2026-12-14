@@ -30,6 +30,8 @@ jobs:
         run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Verify lockfile platform coverage
         run: pnpm run verify:lockfile-platforms
+      - name: Verify packaged microfrontend SDK
+        run: pnpm run verify:mfe-package
       - name: Run lint
         run: pnpm run lint
       - name: Run typecheck

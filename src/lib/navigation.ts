@@ -1,5 +1,5 @@
 import type React from 'react';
-import type { ModuleDescriptor } from '@lamassu/mfe-sdk';
+import type { ModuleDescriptor } from '@lamassuiot/mfe-sdk';
 import { resolveModuleIcon } from '@/lib/module-icons';
 
 export interface NavItem {

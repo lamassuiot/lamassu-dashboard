@@ -191,7 +191,7 @@ importers:
       '@hookform/resolvers':
         specifier: ^7.0.12
         version: 7.0.12(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(zod@4.6.7)
-      '@lamassu/mfe-sdk':
+      '@lamassuiot/mfe-sdk':
         specifier: workspace:*
         version: link:packages/mfe-sdk
       '@module-federation/runtime':
@@ -471,7 +471,7 @@ importers:
 
   microfrontends/poc-service:
     dependencies:
-      '@lamassu/mfe-sdk':
+      '@lamassuiot/mfe-sdk':
         specifier: workspace:*
         version: link:../../packages/mfe-sdk
       react:
@@ -526,7 +526,7 @@ importers:
 
   microfrontends/template:
     dependencies:
-      '@lamassu/mfe-sdk':
+      '@lamassuiot/mfe-sdk':
         specifier: workspace:*
         version: link:../../packages/mfe-sdk
       react:

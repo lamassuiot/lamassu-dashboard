@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { useShell } from '@lamassu/mfe-sdk';
+import { useShell } from '@lamassuiot/mfe-sdk';
 
 /** Second page: shows what the shell provides and proves sub-routes use the shell's router. */
 export function DetailPage() {

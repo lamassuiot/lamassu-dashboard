@@ -1,6 +1,6 @@
 import React from 'react';
 import { Route } from 'react-router';
-import type { ModuleDescriptor } from '@lamassu/mfe-sdk';
+import type { ModuleDescriptor } from '@lamassuiot/mfe-sdk';
 import { RemoteModuleHost } from './RemoteModuleHost';
 
 /** One `basePath/*` route per module. Returns an array because `<Routes>` only accepts `<Route>` children. */

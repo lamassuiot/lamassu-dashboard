@@ -1,4 +1,4 @@
-import type { ShellApi } from '@lamassu/mfe-sdk';
+import type { ShellApi } from '@lamassuiot/mfe-sdk';
 
 /** GET `${apiBaseUrl}${path}` with the shell's current access token; throws on a non-2xx answer. */
 export async function apiGet<T>(shell: ShellApi, path: string): Promise<T> {

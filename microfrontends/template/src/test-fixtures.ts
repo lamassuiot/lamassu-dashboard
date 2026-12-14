@@ -1,4 +1,4 @@
-import type { ShellApi } from '@lamassu/mfe-sdk';
+import type { ShellApi } from '@lamassuiot/mfe-sdk';
 
 /** A ShellApi for tests; override only what a test cares about. */
 export function fakeShell(over: Partial<ShellApi> = {}): ShellApi {

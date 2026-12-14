@@ -1,5 +1,5 @@
 import { createContext, useContext, type ReactNode } from 'react';
-import type { ShellApi } from './shell-api';
+import type { ShellApi } from './shell-api.js';
 
 const ShellContext = createContext<ShellApi | null>(null);
 

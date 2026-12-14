@@ -1,5 +1,5 @@
 import { Route, Routes } from 'react-router';
-import { SDK_CONTRACT_VERSION, ShellProvider, type ModuleDefinition } from '@lamassu/mfe-sdk';
+import { SDK_CONTRACT_VERSION, ShellProvider, type ModuleDefinition } from '@lamassuiot/mfe-sdk';
 import './styles.css';
 import { HomePage } from './routes/HomePage';
 

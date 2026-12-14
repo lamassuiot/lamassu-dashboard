@@ -22,7 +22,8 @@
     "test:coverage": "vitest --coverage",
     "version:generate": "node scripts/generate-version.js",
     "verify:lockfile-platforms": "node scripts/verify-lockfile-platforms.js",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "verify:mfe-package": "node scripts/verify-mfe-package.mjs"
   },
   "dependencies": {
     "@dagrejs/dagre": "^3.1.4",
@@ -32,7 +33,7 @@
     "@fontsource-variable/manrope": "^5.3.0",
     "@fontsource-variable/roboto": "^5.3.0",
     "@hookform/resolvers": "^7.0.12",
-    "@lamassu/mfe-sdk": "workspace:*",
+    "@lamassuiot/mfe-sdk": "workspace:*",
     "@module-federation/runtime": "^2.9.3",
     "@module-federation/vite": "^1.23.11",
     "@monaco-editor/react": "^4.6.0",

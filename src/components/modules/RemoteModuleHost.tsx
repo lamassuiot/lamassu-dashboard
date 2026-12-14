@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
 import { Loader2 } from 'lucide-react';
-import { SDK_CONTRACT_VERSION, type ModuleDefinition, type ModuleDescriptor } from '@lamassu/mfe-sdk';
+import { SDK_CONTRACT_VERSION, type ModuleDefinition, type ModuleDescriptor } from '@lamassuiot/mfe-sdk';
 import { loadModuleDefinition } from '@/lib/modules/federation';
 import { useShellApi } from '@/hooks/useShellApi';
 import { ModuleErrorBoundary, ModuleErrorPanel } from './ModuleErrorBoundary';

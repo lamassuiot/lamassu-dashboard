@@ -5,5 +5,5 @@
  */
 @layer theme, base, components, utilities;
 @import 'tailwindcss/theme.css' layer(theme) prefix(mfe);
-@import '@lamassu/mfe-sdk/theme.css';
+@import '@lamassuiot/mfe-sdk/theme.css';
 @import 'tailwindcss/utilities.css' layer(utilities) prefix(mfe);

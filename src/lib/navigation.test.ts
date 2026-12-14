@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FlaskConical, Puzzle } from 'lucide-react';
-import type { ModuleDescriptor } from '@lamassu/mfe-sdk';
+import type { ModuleDescriptor } from '@lamassuiot/mfe-sdk';
 import { mergeNavigation, type NavGroup } from './navigation';
 import { resolveModuleIcon } from './module-icons';
 

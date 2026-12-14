@@ -1,4 +1,4 @@
-import { parseManifest, type ModuleDescriptor } from '@lamassu/mfe-sdk';
+import { parseManifest, type ModuleDescriptor } from '@lamassuiot/mfe-sdk';
 
 const MANIFEST_URL = '/modules.json';
 /** Native pages wait for the manifest, so a stalled request must not hold them for long. */

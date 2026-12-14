@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import type { ShellApi } from '@lamassu/mfe-sdk';
+import type { ShellApi } from '@lamassuiot/mfe-sdk';
 import { useConfig } from '@/contexts/ConfigContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { hasCapability, useCapabilities } from '@/contexts/CapabilitiesContext';

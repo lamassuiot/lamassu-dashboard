@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { ShellProvider } from '@lamassu/mfe-sdk';
+import { ShellProvider } from '@lamassuiot/mfe-sdk';
 import { fakeShell } from '../test-fixtures';
 import { DetailPage } from './DetailPage';
 

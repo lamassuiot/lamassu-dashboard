@@ -1,5 +1,5 @@
 import { loadRemote, registerRemotes } from '@module-federation/runtime';
-import type { ModuleDefinition, ModuleDescriptor } from '@lamassu/mfe-sdk';
+import type { ModuleDefinition, ModuleDescriptor } from '@lamassuiot/mfe-sdk';
 
 /** Registers the manifest's modules as Module Federation remotes (nothing is downloaded yet). */
 export function registerModuleRemotes(modules: ModuleDescriptor[]): void {

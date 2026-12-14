@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import type { ModuleDescriptor } from '@lamassu/mfe-sdk';
+import type { ModuleDescriptor } from '@lamassuiot/mfe-sdk';
 import { loadModulesManifest } from '@/lib/modules/manifest-loader';
 import { registerModuleRemotes } from '@/lib/modules/federation';
 

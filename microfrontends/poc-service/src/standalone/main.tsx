@@ -1,7 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 // Dev only: in the dashboard these CSS variables come from the shell.
-import '@lamassu/mfe-sdk/tokens.css';
+import '@lamassuiot/mfe-sdk/tokens.css';
 import definition from '../module';
 import manifest from '../../module.json';
 import { createMockShell } from './mock-shell';

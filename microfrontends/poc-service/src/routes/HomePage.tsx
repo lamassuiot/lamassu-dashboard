@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { useShell } from '@lamassu/mfe-sdk';
+import { useShell } from '@lamassuiot/mfe-sdk';
 import { apiGet } from '../lib/api';
 
 /** Example page: an authenticated call to the backend through the shell's token. Replace with your own. */

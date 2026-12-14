@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { Link, MemoryRouter, Route, Routes } from 'react-router';
-import { SDK_CONTRACT_VERSION, type ModuleDefinition, type ModuleDescriptor, type ShellApi } from '@lamassu/mfe-sdk';
+import { SDK_CONTRACT_VERSION, type ModuleDefinition, type ModuleDescriptor, type ShellApi } from '@lamassuiot/mfe-sdk';
 import { loadModuleDefinition } from '@/lib/modules/federation';
 import { renderModuleRoutes } from './module-routes';
 

@@ -1,4 +1,4 @@
-import type { ShellApi } from '@lamassu/mfe-sdk';
+import type { ShellApi } from '@lamassuiot/mfe-sdk';
 
 /** A ShellApi for developing a module without the dashboard (`pnpm dev:standalone`). Dev only. */
 export function createMockShell(basePath: string): ShellApi {
