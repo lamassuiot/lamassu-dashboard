@@ -35,7 +35,7 @@ token, API URLs and permissions through the `@lamassu/mfe-sdk` contract.
 
 ## Rules that keep modules compatible
 
-- `modules.json` is code-equivalent configuration: the dashboard downloads and runs each `entry` inside its own origin (which holds the user's tokens). Protect that file like the dashboard image, prefer same-origin entries (`/ui/modules/<name>/remoteEntry.js`) with a `script-src 'self'` CSP, and use cross-origin entries (`http://localhost:<port>/…`) only for development. Entries that are not `http(s)` URLs or paths are ignored.
+- `modules.json` is code-equivalent configuration: the dashboard downloads and runs each `entry` inside its own origin (which holds the user's tokens). Protect that file like the dashboard image, prefer same-origin entries (`/ui/modules/<name>/<version>/remoteEntry.js`) with a `script-src 'self'` CSP, and use cross-origin entries (`http://localhost:<port>/…`) only for development. Entries that are not `http(s)` URLs or paths are ignored.
 
 - Share only `react`, `react-dom` and `react-router` (already configured, same ranges as the shell). Their major versions are part of the contract: when the shell changes one, the SDK major changes and modules must be rebuilt.
 - Never read the token once and keep it: call `shell.getAccessToken()` for every request (tokens are renewed silently).
@@ -44,15 +44,15 @@ token, API URLs and permissions through the `@lamassu/mfe-sdk` contract.
 ## Build and deploy
 
 - `pnpm --filter @lamassu/mfe-<my-module> build` produces `dist/` (`remoteEntry.js` + hashed `assets/`). The build uses a relative base, so it works from any path.
-- `Dockerfile` + `nginx.conf` serve it under `/ui/modules/<name>/` (`remoteEntry.js` is `no-cache`, `assets/` are `immutable`). Build from the repository root:
+- `Dockerfile` + `nginx.conf` serve it under `/ui/modules/<name>/<version>/` (`remoteEntry.js` is `no-cache`, `assets/` are `immutable`). Build from the repository root:
 
   ```bash
   docker build -f microfrontends/<my-module>/Dockerfile \
-    --build-arg MODULE_DIR=microfrontends/<my-module> --build-arg MODULE_PATH=<my-module> \
+    --build-arg MODULE_DIR=microfrontends/<my-module> --build-arg MODULE_PATH=<my-module> --build-arg MODULE_VERSION=<version> \
     -t <registry>/<my-module>:<tag> .
   ```
 
-- In production the manifest `entry` is relative to the dashboard origin: `/ui/modules/<my-module>/remoteEntry.js`.
+- In production the manifest `entry` is relative to the dashboard origin: `/ui/modules/<my-module>/<version>/remoteEntry.js`.
 
 ## Tests
 

@@ -44,3 +44,11 @@ jobs:
         run: pnpm exec playwright install --with-deps --only-shell chromium
       - name: Run headless microfrontend integration tests
         run: pnpm test:e2e
+      - name: Verify the versioned microfrontend image
+        run: |
+          docker build -f microfrontends/poc-service/Dockerfile --build-arg MODULE_VERSION=v2 -t mfe-smoke:ci .
+          docker run --rm --entrypoint sh mfe-smoke:ci -c '
+            nginx
+            wget -q -O /dev/null http://127.0.0.1:8085/ui/modules/poc-service/v2/remoteEntry.js || exit 1
+            if wget -q -O /dev/null http://127.0.0.1:8085/ui/modules/poc-service/v1/remoteEntry.js; then exit 1; fi
+          '

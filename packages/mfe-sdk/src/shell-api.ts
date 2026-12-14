@@ -6,7 +6,7 @@ import type { ComponentType } from 'react';
  * on any breaking change to this file, including a major upgrade of react, react-dom or
  * react-router in the shell.
  */
-export const SDK_CONTRACT_VERSION = 2;
+export const SDK_CONTRACT_VERSION = 1;
 
 /** What the shell hands to every module. */
 export interface ShellApi {

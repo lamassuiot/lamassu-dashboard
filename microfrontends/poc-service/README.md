@@ -23,4 +23,4 @@ It has two pages (`/poc-service` and `/poc-service/detail`); the home page calls
    without rebuilding the dashboard.
 
 `module.json` in this folder is the same fragment; in production its `entry` becomes
-`/ui/modules/poc-service/remoteEntry.js`.
+`/ui/modules/poc-service/<version>/remoteEntry.js`.

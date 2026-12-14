@@ -64,10 +64,10 @@ describe('RemoteModuleHost', () => {
 
   it('refuses a module built for another contract version without rendering it', async () => {
     const Root = vi.fn(() => <div>should not render</div>);
-    vi.mocked(loadModuleDefinition).mockResolvedValue(definition({ contractVersion: 1, Root }));
+    vi.mocked(loadModuleDefinition).mockResolvedValue(definition({ contractVersion: 99, Root }));
     renderHost();
     expect(await screen.findByText(/incompatible/i)).toBeInTheDocument();
-    expect(screen.getByText(/contract v1/)).toBeInTheDocument();
+    expect(screen.getByText(/contract v99/)).toBeInTheDocument();
     expect(Root).not.toHaveBeenCalled();
   });
 

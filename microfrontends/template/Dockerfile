@@ -1,6 +1,7 @@
 # Build from the repository root (the SDK is a workspace package):
 #   docker build -f microfrontends/<module>/Dockerfile \
 #     --build-arg MODULE_DIR=microfrontends/<module> --build-arg MODULE_PATH=<module-url-segment> \
+#     --build-arg MODULE_VERSION=<immutable-version> \
 #     -t <registry>/<module>:<tag> .
 FROM node:22-slim AS builder
 ARG MODULE_DIR=microfrontends/template
@@ -20,8 +21,12 @@ FROM nginx:stable-alpine
 ARG MODULE_DIR=microfrontends/template
 # URL segment under /ui/modules/ (use your module's name with dashes).
 ARG MODULE_PATH=template
+# Immutable URL segment; keep old versions deployed while clients may still use them.
+ARG MODULE_VERSION=v1
+RUN printf '%s' "$MODULE_PATH" | grep -Eq '^[a-z0-9]+(-[a-z0-9]+)*$' && \
+    printf '%s' "$MODULE_VERSION" | grep -Eq '^[a-z0-9]+(-[a-z0-9]+)*$'
 COPY ${MODULE_DIR}/nginx.conf /etc/nginx/nginx.conf
-COPY --from=builder --chown=65532:65532 /app/${MODULE_DIR}/dist /var/www/html/ui/modules/${MODULE_PATH}
+COPY --from=builder --chown=65532:65532 /app/${MODULE_DIR}/dist /var/www/html/ui/modules/${MODULE_PATH}/${MODULE_VERSION}/
 USER 65532:65532
 EXPOSE 8085
 CMD ["nginx", "-g", "daemon off;"]

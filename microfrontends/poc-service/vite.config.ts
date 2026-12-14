@@ -12,7 +12,7 @@ const { name } = JSON.parse(readFileSync(new URL('./module.json', import.meta.ur
 // `pnpm dev:standalone` (mode "standalone") serves only src/standalone without Module Federation.
 export default defineConfig(({ mode }) => ({
   // Relative base: the same build works wherever remoteEntry.js is served from
-  // (e.g. /ui/modules/<name>/), because assets resolve relative to it.
+  // (e.g. /ui/modules/<name>/<version>/), because assets resolve relative to it.
   base: './',
   plugins: [
     react(),
