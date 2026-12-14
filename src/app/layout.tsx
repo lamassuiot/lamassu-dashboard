@@ -16,7 +16,7 @@ import { getPrincipal } from '@/lib/authz-api';
 import { usePlatformAccess } from '@/hooks/usePlatformAccess';
 import { useModules } from '@/contexts/ModulesContext';
 import { CapabilitiesProvider, hasCapability } from '@/contexts/CapabilitiesContext';
-import { mergeNavigation, type NavGroup, type NavItem } from '@/lib/navigation';
+import { findNavItemForPath, isPathWithin, mergeNavigation, type NavGroup, type NavItem } from '@/lib/navigation';
 import { AccessDeniedScreen } from '@/components/shared/AccessDeniedScreen';
 import type { Principal } from '@/types/authz';
 import {
@@ -317,10 +317,7 @@ const MainLayoutContent = ({ children, isWizardMode, globalCapabilities, matched
   // Redirect to home if the current route requires a capability the user lacks
   useEffect(() => {
     if (globalCapabilities === null) return;
-    const allItems = navGroups.flatMap(g => g.items);
-    const currentItem = allItems.find(item =>
-      item.href !== '/' && pathname.startsWith(item.href)
-    );
+    const currentItem = findNavItemForPath(navGroups.flatMap(g => g.items), pathname);
     if (currentItem && !isNavItemVisible(currentItem)) {
       router.replace('/');
     }
@@ -614,7 +611,7 @@ const MainLayoutContent = ({ children, isWizardMode, globalCapabilities, matched
                           <SidebarMenuItem key={item.href}>
                             <SidebarMenuButton
                               asChild
-                              isActive={pathname.startsWith(item.href) && (item.href !== '/' || pathname === '/')}
+                              isActive={isPathWithin(pathname, item.href)}
                               tooltip={{ children: item.label, side: 'right', align: 'center' }}
                             >
                               <Link href={item.href} className="flex items-center w-full justify-start">

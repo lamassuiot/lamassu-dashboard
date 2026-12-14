@@ -45,3 +45,21 @@ export function mergeNavigation(base: NavGroup[], modules: ModuleDescriptor[]): 
 
   return groups;
 }
+
+/** Whether `pathname` is the page at `href` or one below it, comparing whole path segments. */
+export function isPathWithin(pathname: string, href: string): boolean {
+  if (href === '/') return pathname === '/';
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/**
+ * The navigation item that owns `pathname`: the one with the longest `href` that contains it.
+ * `/poc` does not own `/poc-service`, and a nested item wins over its parent.
+ */
+export function findNavItemForPath(items: NavItem[], pathname: string): NavItem | undefined {
+  let match: NavItem | undefined;
+  for (const item of items) {
+    if (isPathWithin(pathname, item.href) && (!match || item.href.length > match.href.length)) match = item;
+  }
+  return match;
+}

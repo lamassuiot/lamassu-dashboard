@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FlaskConical, Puzzle } from 'lucide-react';
 import type { ModuleDescriptor } from '@lamassuiot/mfe-sdk';
-import { mergeNavigation, type NavGroup } from './navigation';
+import { findNavItemForPath, isPathWithin, mergeNavigation, type NavGroup, type NavItem } from './navigation';
 import { resolveModuleIcon } from './module-icons';
 
 const Icon = () => null;
@@ -60,5 +60,43 @@ describe('resolveModuleIcon', () => {
   it('falls back to Puzzle for unknown or missing names', () => {
     expect(resolveModuleIcon('does-not-exist')).toBe(Puzzle);
     expect(resolveModuleIcon(undefined)).toBe(Puzzle);
+  });
+});
+
+describe('isPathWithin', () => {
+  it.each([
+    ['/poc', '/poc', true],
+    ['/poc/x/y', '/poc', true],
+    ['/poc-service', '/poc', false],
+    ['/pocket', '/poc', false],
+    ['/', '/', true],
+    ['/certificates', '/', false],
+  ])('%s within %s is %s', (pathname, href, expected) => {
+    expect(isPathWithin(pathname, href)).toBe(expected);
+  });
+});
+
+describe('findNavItemForPath', () => {
+  const item = (href: string, uiAuthzCapabilities?: string): NavItem => ({ href, label: href, icon: Icon, uiAuthzCapabilities });
+
+  it('does not let a module basePath that string-prefixes a native href take its gate', () => {
+    const items = [item('/certificates', 'pki.ca.certificate'), item('/certificates-x')];
+    expect(findNavItemForPath(items, '/certificates-x/page')?.href).toBe('/certificates-x');
+    expect(findNavItemForPath(items, '/certificates/123')?.href).toBe('/certificates');
+  });
+
+  it('gives a gated module its own gate when an ungated href is a string prefix of it', () => {
+    const items = [item('/poc'), item('/poc-service', 'pki.poc.advanced')];
+    expect(findNavItemForPath(items, '/poc-service')?.uiAuthzCapabilities).toBe('pki.poc.advanced');
+  });
+
+  it('prefers the most specific item', () => {
+    const items = [item('/tools'), item('/tools/viewer', 'pki.tools.viewer')];
+    expect(findNavItemForPath(items, '/tools/viewer/1')?.href).toBe('/tools/viewer');
+  });
+
+  it('matches Home only on the root path', () => {
+    expect(findNavItemForPath([item('/')], '/')?.href).toBe('/');
+    expect(findNavItemForPath([item('/')], '/unknown')).toBeUndefined();
   });
 });
