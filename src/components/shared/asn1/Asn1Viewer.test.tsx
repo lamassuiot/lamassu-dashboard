@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { BackgroundCommandContext, type BackgroundCommand } from '@/components/terminal/background';
 import { CMP_IR_B64, CRL_B64 } from '@/lib/test-utils/fixtures/asn1';
 import { Asn1Viewer } from './Asn1Viewer';
-import { ASN1_TYPE_NONE } from './asn1-decode';
+import { ASN1_TYPE_NONE, MAX_ASN1_NODES } from './asn1-decode';
 
 // SEQUENCE { SEQUENCE { INTEGER 5 }, NULL }
 const NESTED = new Uint8Array([0x30, 0x07, 0x30, 0x03, 0x02, 0x01, 0x05, 0x05, 0x00]);
@@ -36,6 +36,13 @@ describe('Asn1Viewer', () => {
   it('reports input that is not ASN.1', () => {
     render(<Asn1Viewer data={new Uint8Array([0x30, 0x10, 0x02])} />);
     expect(screen.getByRole('alert')).toHaveTextContent(/decoding error/i);
+  });
+
+  it('reports an overly complex structure in the reusable viewer', () => {
+    const body = new Uint8Array(MAX_ASN1_NODES * 3);
+    for (let i = 0; i < body.length; i += 3) body.set([0x02, 0x01, 0], i);
+    render(<Asn1Viewer data={new Uint8Array([0x30, 0x82, body.length >> 8, body.length & 0xff, ...body])} />);
+    expect(screen.getByRole('alert')).toHaveTextContent(/too complex/i);
   });
 
   it('reports text it cannot turn into bytes', () => {
@@ -151,6 +158,24 @@ describe('Asn1Viewer', () => {
       renderWithBackground(run);
       await openTab();
       expect(screen.getByRole('status')).toHaveTextContent(/running openssl asn1parse/i);
+    });
+
+    it('waits for a stale run before inspecting new data and never shows its output', async () => {
+      let finishFirst!: (result: { exitCode: number; stdout: string; stderr: string }) => void;
+      let finishSecond!: (result: { exitCode: number; stdout: string; stderr: string }) => void;
+      const run = vi.fn<BackgroundCommand>()
+        .mockImplementationOnce(() => new Promise(resolve => { finishFirst = resolve; }))
+        .mockImplementationOnce(() => new Promise(resolve => { finishSecond = resolve; }));
+      const view = renderWithBackground(run);
+      await openTab();
+      view.rerender(<BackgroundCommandContext.Provider value={run}><Asn1Viewer data={CRL_B64} /></BackgroundCommandContext.Provider>);
+      expect(run).toHaveBeenCalledTimes(1);
+      await act(async () => { finishFirst({ exitCode: 0, stdout: 'old output', stderr: '' }); });
+      expect(run).toHaveBeenCalledTimes(2);
+      expect(screen.queryByText('old output')).not.toBeInTheDocument();
+      await act(async () => { finishSecond({ exitCode: 0, stdout: 'new output', stderr: '' }); });
+      expect(screen.getByText('new output')).toBeInTheDocument();
+      expect(run).toHaveBeenCalledTimes(2);
     });
 
     it('shows the OpenSSL error and retries on request', async () => {

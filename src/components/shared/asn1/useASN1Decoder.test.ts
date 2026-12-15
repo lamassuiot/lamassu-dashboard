@@ -103,4 +103,22 @@ describe('useASN1Decoder', () => {
     expect(result.current.bytes).toEqual(new Uint8Array([0x05, 0x00]));
     expect(result.current.isLoading).toBe(false);
   });
+
+  it('ignores a file read failure after a newer text decode', async () => {
+    let rejectRead!: (error: Error) => void;
+    const file = { size: 5, arrayBuffer: () => new Promise<ArrayBuffer>((_, reject) => { rejectRead = reject; }) } as unknown as File;
+    const { result } = renderHook(() => useASN1Decoder());
+    let pending!: Promise<Uint8Array | null>;
+    await act(async () => {
+      pending = result.current.decodeFile(file);
+      result.current.decodeText('3003020105');
+    });
+    await act(async () => {
+      rejectRead(new Error('Read failed'));
+      expect(await pending).toBeNull();
+    });
+    expect(result.current.error).toBe('');
+    expect(result.current.bytes).toEqual(DER);
+    expect(result.current.isLoading).toBe(false);
+  });
 });

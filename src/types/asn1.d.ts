@@ -31,6 +31,7 @@ declare module '@lapo/asn1js' {
   export class ASN1 {
     constructor(stream: Stream, header: number, length: number, tag: ASN1Tag, tagLen: number, sub: ASN1[] | null);
     static decode(stream: Stream | Uint8Array, offset?: number, type?: any): ASN1;
+    static decodeInternal(stream: Stream, options: { type: typeof ASN1; maxDepth: number }, depth: number): ASN1;
     toPrettyString(indent?: string): string;
     toHexString(type?: string): string;
     toB64String(type?: string): string;

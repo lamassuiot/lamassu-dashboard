@@ -16,8 +16,7 @@ interface UseASN1DecoderReturn {
 }
 
 /**
- * Largest input the page decodes. A bigger file would freeze the tab while it is hex-encoded and every node of the
- * tree is rendered; anything real here (certificates, CRLs, CMS, CMP messages) is far smaller.
+ * Largest input the page decodes. The decoder also limits the number of elements independently of byte size.
  */
 export const MAX_DECODER_INPUT_BYTES = 5 * 1024 * 1024;
 

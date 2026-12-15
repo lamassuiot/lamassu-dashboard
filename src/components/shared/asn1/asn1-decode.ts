@@ -1,4 +1,4 @@
-import { ASN1 } from '@lapo/asn1js';
+import { ASN1, Stream } from '@lapo/asn1js';
 import { Defs, type ASN1CommonType } from '@lapo/asn1js/defs.js';
 import { Hex } from '@lapo/asn1js/hex.js';
 import { Base64 } from '@lapo/asn1js/base64.js';
@@ -17,6 +17,8 @@ const MIN_AUTO_MATCH = 0.5;
 const MIN_AUTO_RECOGNIZED = 5;
 /** Longest value preview kept per node; large strings and blobs are cut by asn1js. */
 const MAX_PREVIEW = 256;
+/** Bound parser work and the number of rows the viewer can create, including encapsulated content. */
+export const MAX_ASN1_NODES = 3000;
 
 /** Descriptions of the types asn1js has definitions for (X.509, CRL, CSR, CMS, PKCS#1/#8, CMP, ...). */
 export const ASN1_KNOWN_TYPES: readonly string[] = Defs.commonTypes.map(type => type.description);
@@ -180,7 +182,40 @@ function rankTypes(asn1: ASN1): RankedType[] {
  */
 export function decodeAsn1(bytes: Uint8Array, type: string = ASN1_TYPE_AUTO): Asn1Decoded {
   if (bytes.length === 0) throw new Error('No data to decode.');
-  const asn1 = ASN1.decode(bytes);
+  let count = 0;
+  let exceeded = false;
+  const speculative: boolean[] = [];
+  const tooComplex = () => new Error(`The ASN.1 data is too complex to decode here (limit: ${MAX_ASN1_NODES} elements).`);
+  // asn1js calls the supplied type recursively, including while probing embedded BIT/OCTET STRINGs.
+  class LimitedASN1 extends ASN1 {
+    static override decodeInternal(stream: Stream, options: { type: typeof ASN1; maxDepth: number }, depth: number): ASN1 {
+      // EOC cannot be content of a definite-length encapsulated string. asn1js normally notices only
+      // after parsing all its children, which can waste the budget on an ordinary zero-filled string.
+      if (speculative[depth - 1] && bytes[stream.pos] === 0 && bytes[stream.pos + 1] === 0) {
+        throw new Error('EOC is not valid encapsulated content.');
+      }
+      if (++count > MAX_ASN1_NODES) {
+        exceeded = true;
+        throw tooComplex();
+      }
+      const tag = bytes[stream.pos];
+      speculative[depth] = (tag === 0x03 || tag === 0x04) && bytes[stream.pos + 1] !== 0x80;
+      try {
+        return ASN1.decodeInternal(stream, options, depth);
+      } finally {
+        speculative.length = depth;
+      }
+    }
+  }
+  let asn1: ASN1;
+  try {
+    asn1 = LimitedASN1.decodeInternal(new Stream(bytes, 0), { type: LimitedASN1, maxDepth: 100 }, 0);
+  } catch (error) {
+    if (exceeded) throw tooComplex();
+    throw error;
+  }
+  // The library deliberately swallows errors from speculative encapsulated-content parsing.
+  if (exceeded) throw tooComplex();
 
   let candidates: Asn1TypeCandidate[] = [];
   let applied: Asn1TypeCandidate | null = null;

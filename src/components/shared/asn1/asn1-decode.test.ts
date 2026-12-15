@@ -4,6 +4,7 @@ import { CMP_IR_B64, CRL_B64, CSR_B64 } from '@/lib/test-utils/fixtures/asn1';
 import {
   ASN1_KNOWN_TYPES,
   ASN1_TYPE_NONE,
+  MAX_ASN1_NODES,
   bytesToBase64,
   collectParentIds,
   decodeAsn1,
@@ -119,6 +120,24 @@ describe('decodeAsn1', () => {
   it('throws on bytes that are not ASN.1', () => {
     expect(() => decodeAsn1(new Uint8Array([0x30, 0x10, 0x02]))).toThrow();
     expect(() => decodeAsn1(new Uint8Array())).toThrow(/no data/i);
+  });
+
+  it('limits parser work for wide and encapsulated structures before building the tree', () => {
+    const body = new Uint8Array(MAX_ASN1_NODES * 3);
+    for (let i = 0; i < body.length; i += 3) body.set([0x02, 0x01, 0x00], i);
+    const header = (tag: number) => [tag, 0x82, body.length >> 8, body.length & 0xff];
+    for (const tag of [0x30, 0x04]) {
+      expect(() => decodeAsn1(new Uint8Array([...header(tag), ...body]), ASN1_TYPE_NONE)).toThrow(/too complex/i);
+    }
+    const indefinite = new Uint8Array([0x30, 0x80, ...body, 0x00, 0x00]);
+    expect(() => decodeAsn1(indefinite)).toThrow(/too complex/i);
+  });
+
+  it('accepts a structure within the element limit', () => {
+    const body = new Uint8Array((MAX_ASN1_NODES - 1) * 3);
+    for (let i = 0; i < body.length; i += 3) body.set([0x02, 0x01, 0x00], i);
+    const bytes = new Uint8Array([0x30, 0x82, body.length >> 8, body.length & 0xff, ...body]);
+    expect(decodeAsn1(bytes, ASN1_TYPE_NONE).root.children).toHaveLength(MAX_ASN1_NODES - 1);
   });
 });
 
