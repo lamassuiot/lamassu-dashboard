@@ -6,7 +6,7 @@
 // it with the package; without it About reads "Linux ?").
 export const KW_BUILD: { linux: string; kernel: string; commit: string; date: string } = {
 	linux: "7.3.4",
-	kernel: "v0.2.0-261119-97d7945",
-	commit: "97d7945",
+	kernel: "v0.2.0-261128-df6d726",
+	commit: "df6d726",
 	date: "",
 };

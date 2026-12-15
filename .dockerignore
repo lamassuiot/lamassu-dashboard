@@ -59,6 +59,10 @@ coverage/
 # Temporary folders
 tmp/
 temp/
+# Terminal image downloaded for local development; the Docker build fetches its own
+public/terminal/*.erofs
+public/terminal/*.erofs.part
+
 # Workspace packages and microfrontends (installed again inside the image)
 **/node_modules
 **/dist

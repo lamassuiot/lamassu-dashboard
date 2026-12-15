@@ -44,6 +44,18 @@ window.lamassuConfig = {
     // Set to true to enable loading of a custom footer from /public/footer.html
     LAMASSU_FOOTER_ENABLED: false,
 
+    // Experimental browser terminal (Debian on WebAssembly) in the app bar. Its Debian image is
+    // not in the repository: `pnpm run dev` downloads it into public/terminal/ (see the README).
+    EXPERIMENTAL_WBTERM: false,
+
+    // Wisp proxy through which the terminal reaches the network (EST enrollment, downloads).
+    // A path such as "/wisp/" is resolved against the dashboard's own origin (ws:// or wss://);
+    // an absolute ws(s):// URL is used as is. The Docker image bundles a Wisp server at /wisp/
+    // (its default); `pnpm run dev` has none, so leave this empty (no network) or point it at one.
+    // Wisp servers saved in the terminal's Options take precedence.
+    // Example: "wss://wisp.example.com/"
+    LAMASSU_TERMINAL_WISP_URL: "",
+
     // Default position for sileo notifications.
     TOAST_POSITION: "top-center",
 

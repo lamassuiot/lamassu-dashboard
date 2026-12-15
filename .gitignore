@@ -45,8 +45,9 @@ firestore-debug.log
 src/lib/version.ts
 version.json
 
-# Browser terminal distro image (downloaded by the Docker build)
+# Browser terminal distro image (downloaded by scripts/fetch-terminal-image.mjs)
 public/terminal/*.erofs
+public/terminal/*.erofs.part
 
 # Playwright artifacts
 /playwright-report/
