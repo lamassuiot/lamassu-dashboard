@@ -11,8 +11,8 @@
 // proxy in HTTPS_PROXY / HTTP_PROXY when one is set, as wget and curl do.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
-import { dirname, relative, resolve } from 'node:path';
+import { createReadStream, createWriteStream, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -44,7 +44,7 @@ export async function isCurrent(path, manifest) {
   return (await sha256File(path)) === manifest.sha256;
 }
 
-/** Downloads the pinned image to `out`, through `out.part`: `out` only ever holds a verified image. */
+/** Downloads to a private temporary directory, then moves the verified image into place. */
 export async function download(manifest, out, fetchImpl = fetch) {
   const url = imageUrl(manifest);
   let response;
@@ -57,7 +57,8 @@ export async function download(manifest, out, fetchImpl = fetch) {
   }
   if (!response.ok || !response.body) throw new Error(`Downloading ${url} failed: HTTP ${response.status}.`);
   mkdirSync(dirname(out), { recursive: true });
-  const part = `${out}.part`;
+  const tempDir = mkdtempSync(`${out}.part-`);
+  const part = join(tempDir, 'image');
   const hash = createHash('sha256');
   let size = 0;
   try {
@@ -77,9 +78,8 @@ export async function download(manifest, out, fetchImpl = fetch) {
       throw new Error(`${url} is not the pinned image: got ${size} bytes with SHA-256 ${digest}, expected ${manifest.size} bytes with ${manifest.sha256}.`);
     }
     renameSync(part, out);
-  } catch (error) {
-    rmSync(part, { force: true });
-    throw error;
+  } finally {
+    rmSync(tempDir, { recursive: true, force: true });
   }
 }
 

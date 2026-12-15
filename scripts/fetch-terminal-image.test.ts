@@ -1,9 +1,10 @@
 // @vitest-environment node
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { distros } from '../src/components/terminal/unkernel/sdk';
 import { DEFAULT_OUT, ensureImage, imageUrl, needsProxyRestart, parseArgs, readManifest } from './fetch-terminal-image.mjs';
@@ -42,7 +43,17 @@ describe('fetch-terminal-image', () => {
     await expect(ensureImage({ out, manifest: MANIFEST, fetchImpl, log })).resolves.toBe('downloaded');
     expect(fetchImpl).toHaveBeenCalledWith(imageUrl(MANIFEST));
     expect(readFileSync(out)).toEqual(Buffer.from(IMAGE));
-    expect(existsSync(`${out}.part`)).toBe(false);
+    expect(readdirSync(join(dir, 'terminal'))).toEqual(['debian.erofs']);
+  });
+
+  it('keeps simultaneous downloads isolated and removes their temporary files', async () => {
+    const fetchImpl = serving(IMAGE);
+    await expect(Promise.all([
+      ensureImage({ out, manifest: MANIFEST, fetchImpl, log }),
+      ensureImage({ out, manifest: MANIFEST, fetchImpl, log }),
+    ])).resolves.toEqual(['downloaded', 'downloaded']);
+    expect(readFileSync(out)).toEqual(Buffer.from(IMAGE));
+    expect(readdirSync(join(dir, 'terminal'))).toEqual(['debian.erofs']);
   });
 
   it('leaves an up-to-date image alone', async () => {
@@ -63,7 +74,7 @@ describe('fetch-terminal-image', () => {
     await expect(ensureImage({ out, manifest: MANIFEST, fetchImpl: serving(new TextEncoder().encode('tampered'), 200), log }))
       .rejects.toThrow(/is not the pinned image/);
     expect(existsSync(out)).toBe(false);
-    expect(existsSync(`${out}.part`)).toBe(false);
+    expect(readdirSync(join(dir, 'terminal'))).toEqual([]);
   });
 
   it('reports an HTTP failure', async () => {
@@ -74,7 +85,7 @@ describe('fetch-terminal-image', () => {
 });
 
 describe('fetch-terminal-image CLI', () => {
-  const SCRIPT = resolve(__dirname, 'fetch-terminal-image.mjs');
+  const SCRIPT = fileURLToPath(new URL('./fetch-terminal-image.mjs', import.meta.url));
   // A proxy that refuses every connection: downloads fail at once, offline, and only if the proxy is honoured.
   const REFUSING_PROXY = 'http://127.0.0.1:1';
   let dir: string;
