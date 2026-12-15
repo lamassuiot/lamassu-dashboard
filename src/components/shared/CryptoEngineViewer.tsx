@@ -2,13 +2,14 @@
 'use client';
 
 import React from 'react';
-import { ShieldQuestion, FolderKey } from 'lucide-react';
+import { ShieldQuestion } from 'lucide-react';
 import type { ApiCryptoEngine } from '@/types/crypto-engine';
 import { cn } from '@/lib/utils';
 import Image from '@/components/shared/StaticImage';
 import AWSKMSLogo from "./crypto-engine-icons/AWS-KMS.png"
 import AWSSMLogo from "./crypto-engine-icons/AWS-SM.png"
-import PKCS11Logo from "./crypto-engine-icons/PKCS11.png"
+import HSMLogo from "./crypto-engine-icons/HSM.svg"
+import FilesystemLogo from "./crypto-engine-icons/FILESYSTEM.svg"
 import VaultLogo from "./crypto-engine-icons/HASHICORP-VAULT.png"
 import AzureKeyVaultLogo from "./crypto-engine-icons/AZURE-KEYVAULT.webp"
 
@@ -22,8 +23,8 @@ interface CryptoEngineViewerProps {
 
 // Per-engine icon container styling
 const ENGINE_STYLES: Record<string, { border: string; bg: string }> = {
-  GOLANG:              { border: 'border-gray-400/40 dark:border-gray-600/40',     bg: 'bg-gray-800' },
-  PKCS11:              { border: 'border-blue-200/60 dark:border-blue-800/40',     bg: 'bg-white dark:bg-gray-950' },
+  GOLANG:              { border: 'border-blue-200/60 dark:border-blue-800/40',     bg: 'bg-[#0f6bff]' },
+  PKCS11:              { border: 'border-blue-200/60 dark:border-blue-800/40',     bg: 'bg-[#0f6bff]' },
   AWS_SECRETS_MANAGER: { border: 'border-orange-200/60 dark:border-orange-800/40', bg: 'bg-white dark:bg-gray-950' },
   AWS_KMS:             { border: 'border-orange-200/60 dark:border-orange-800/40', bg: 'bg-white dark:bg-gray-950' },
   HASHICORP_VAULT:     { border: 'border-amber-200/60 dark:border-amber-800/40',   bg: 'bg-white dark:bg-gray-950' },
@@ -59,15 +60,14 @@ export const CryptoEngineViewer: React.FC<CryptoEngineViewerProps> = ({
   const containerBg    = style?.bg    ?? 'bg-muted/20';
 
   let IconComponent: React.ElementType | null = null;
-  let iconColorClass = 'text-muted-foreground';
+  const iconColorClass = 'text-muted-foreground';
   let imageSrc: any  = null;
 
   switch (typeKey) {
     case 'GOLANG':
-      IconComponent  = FolderKey;
-      iconColorClass = 'text-white';
+      imageSrc = FilesystemLogo;
       break;
-    case 'PKCS11':              imageSrc = PKCS11Logo;  break;
+    case 'PKCS11':              imageSrc = HSMLogo;  break;
     case 'AWS_SECRETS_MANAGER': imageSrc = AWSSMLogo;   break;
     case 'AWS_KMS':             imageSrc = AWSKMSLogo;  break;
     case 'HASHICORP_VAULT':     imageSrc = VaultLogo;   break;

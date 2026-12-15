@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-labelledby="HSM-title">
+  <title id="HSM-title">Rack-mounted hardware security module</title>
+  <rect width="100" height="100" rx="20" fill="#0f6bff"/>
+
+  <!-- Rack rails and adjacent units -->
+  <g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round">
+    <path d="M14 16v68m72-68v68M14 19h72M14 81h72"/>
+    <path d="M25 28h13M25 72h13"/>
+  </g>
+  <g fill="#fff">
+    <circle cx="66" cy="28" r="2.5"/>
+    <circle cx="75" cy="28" r="2.5"/>
+    <circle cx="66" cy="72" r="2.5"/>
+    <circle cx="75" cy="72" r="2.5"/>
+  </g>
+
+  <!-- HSM faceplate -->
+  <rect x="8" y="35" width="84" height="30" rx="4" fill="#fff"/>
+  <g fill="#0f6bff">
+    <circle cx="15" cy="44" r="2"/>
+    <circle cx="15" cy="56" r="2"/>
+    <circle cx="85" cy="44" r="2"/>
+    <circle cx="85" cy="56" r="2"/>
+  </g>
+  <g fill="none" stroke="#0f6bff" stroke-width="5" stroke-linecap="round">
+    <circle cx="39" cy="50" r="7.5"/>
+    <path d="M47 50h22m-3 0v6m-9-6v4"/>
+  </g>
+</svg>
