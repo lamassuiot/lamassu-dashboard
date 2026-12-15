@@ -568,7 +568,7 @@ export default function IssueCertificateFormClient() {
                       : 'Upload or paste an existing CSR. The subject and public key will be read from it.'}
                   </p>
                 </div>
-                <div className="space-y-4 lg:col-span-2">
+                <div className="space-y-4 lg:col-span-2" data-tour="cert-subject">
                   {issuanceMode === 'generate' ? (
                     <>
                       <div className="space-y-1.5">
@@ -718,7 +718,7 @@ export default function IssueCertificateFormClient() {
                       <p className="font-semibold">Key Generation</p>
                       <p className="text-sm text-muted-foreground mt-1">Choose the cryptographic algorithm and parameters for the generated key pair.</p>
                     </div>
-                    <div className="space-y-4 lg:col-span-2">
+                    <div className="space-y-4 lg:col-span-2" data-tour="cert-key">
                       <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-1.5">
                           <Label htmlFor="keyAlgorithm">Algorithm</Label>
@@ -760,7 +760,7 @@ export default function IssueCertificateFormClient() {
                   <p className="font-semibold">Certificate Configuration</p>
                   <p className="text-sm text-muted-foreground mt-1">Define the signing profile, validity period, and key usages for this certificate.</p>
                 </div>
-                <div className="lg:col-span-2">
+                <div className="lg:col-span-2" data-tour="cert-config">
                   <SigningProfileSelector
                     profileMode={profileMode}
                     onProfileModeChange={setProfileMode}
@@ -808,7 +808,7 @@ export default function IssueCertificateFormClient() {
 
               <Separator />
 
-              <div className="space-y-3 pt-6">
+              <div className="space-y-3 pt-6" data-tour="cert-submit">
                 <FormValidationSummary errors={validationErrors} warnings={validationWarnings} />
                 <div className="flex justify-end">
                 {issuanceMode === 'generate' && (
@@ -861,7 +861,7 @@ export default function IssueCertificateFormClient() {
           )}
 
           {step === 3 && (
-            <div className="mt-6 space-y-6">
+            <div className="mt-6 space-y-6" data-tour="cert-issued">
               <div className="flex flex-col items-center gap-3 px-4 py-2 text-center">
                 <div className="flex h-11 w-11 items-center justify-center rounded-full bg-primary/10 text-primary">
                   <CheckCircle2 className="h-5 w-5" />

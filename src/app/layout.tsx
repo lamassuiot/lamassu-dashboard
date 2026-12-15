@@ -34,6 +34,9 @@ import {
   SidebarTrigger,
 } from '@/components/ui/sidebar';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { TourProvider } from '@/components/tour/TourProvider';
+import { TourOverlay } from '@/components/tour/TourOverlay';
+import { TOURS } from '@/components/tour/tours';
 import { DashboardTerminal } from '@/components/terminal/DashboardTerminal';
 import { ThemeToggle } from '@/components/shared/ThemeToggle';
 import { useConfig } from '@/contexts/ConfigContext';
@@ -384,6 +387,7 @@ const MainLayoutContent = ({ children, isWizardMode, globalCapabilities, matched
   };
 
   return (
+    <TourProvider tours={TOURS}>
     <TooltipProvider>
     <SidebarProvider defaultOpen>
       <DashboardTerminal>{terminalTrigger => (
@@ -578,7 +582,7 @@ const MainLayoutContent = ({ children, isWizardMode, globalCapabilities, matched
                   />
                 </div>
               </SidebarHeader>
-              <SidebarContent className="p-2">
+              <SidebarContent className="p-2" data-tour="navigation">
                 <SidebarMenu>
                   {navGroups.map((group, groupIndex) => {
                     if (group.devOnly && !(import.meta.env.DEV || import.meta.env.VITE_FORCE_DEV_OPTIONS)) {
@@ -805,6 +809,8 @@ const MainLayoutContent = ({ children, isWizardMode, globalCapabilities, matched
       <SystemInfoDialog isOpen={isSystemInfoOpen} onOpenChange={setIsSystemInfoOpen} versionInfo={VERSION_INFO} />
     </SidebarProvider>
     </TooltipProvider>
+    <TourOverlay />
+    </TourProvider>
   );
 };
 

@@ -1,0 +1,262 @@
+import React from 'react';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router';
+import { inputValueMatches } from './conditions';
+import { TourOverlay, placeTooltip } from './TourOverlay';
+import { TourProvider, hasCompletedTour, useAutoStartTour, useTour } from './TourProvider';
+import type { TourDefinition } from './types';
+
+const flowTour: TourDefinition = {
+  id: 'flow',
+  title: 'Flow tour',
+  steps: [
+    { id: 'intro', route: '/a', title: 'Intro step', content: 'Welcome.' },
+    { id: 'click', route: '/a', target: '[data-tour="go"]', advanceOnClick: true, title: 'Click step', content: 'Click Go.' },
+    {
+      id: 'value',
+      route: '/b',
+      target: '#name',
+      interactive: true,
+      isComplete: inputValueMatches('#name', value => value === 'ok'),
+      pendingHint: 'Type ok.',
+      title: 'Value step',
+      content: 'Fill the input.',
+    },
+    { id: 'submit', route: '/b', target: '[data-tour="submit"]', advanceOnRoute: '/c', title: 'Submit step', content: 'Submit.' },
+    { id: 'done', route: '/c', title: 'Done step', content: 'Finished.' },
+  ],
+};
+
+function Location() {
+  return <output data-testid="location">{useLocation().pathname}</output>;
+}
+
+function Controls() {
+  const { start } = useTour();
+  return <button onClick={() => start('flow')}>Start flow</button>;
+}
+
+function PageA() {
+  const navigate = useNavigate();
+  return <button data-tour="go" onClick={() => navigate('/b')}>Go</button>;
+}
+
+function PageB() {
+  const navigate = useNavigate();
+  return (
+    <>
+      <input id="name" aria-label="Name" />
+      <button data-tour="submit" onClick={() => navigate('/c')}>Submit</button>
+      <button onClick={() => navigate('/elsewhere')}>Wander off</button>
+    </>
+  );
+}
+
+function AutoStart() {
+  useAutoStartTour('flow', true, 0);
+  return null;
+}
+
+function renderTour(initialPath = '/elsewhere', extra?: React.ReactNode) {
+  return render(
+    <MemoryRouter initialEntries={[initialPath]}>
+      <TourProvider tours={[flowTour]}>
+        <Controls />
+        <Location />
+        {extra}
+        <Routes>
+          <Route path="/a" element={<PageA />} />
+          <Route path="/b" element={<PageB />} />
+          <Route path="*" element={null} />
+        </Routes>
+        <TourOverlay />
+      </TourProvider>
+    </MemoryRouter>,
+  );
+}
+
+const nextButton = () => screen.getByRole('button', { name: /next/i });
+
+describe('TourProvider', () => {
+  beforeEach(() => sessionStorage.clear());
+  afterEach(() => sessionStorage.clear());
+
+  it('navigates to the route of the first step when started elsewhere', async () => {
+    renderTour();
+    fireEvent.click(screen.getByText('Start flow'));
+    expect(await screen.findByRole('dialog', { name: 'Intro step' })).toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent('/a');
+  });
+
+  it('follows a full multi-page flow: click, wait for a value, then wait for a redirect', async () => {
+    renderTour();
+    fireEvent.click(screen.getByText('Start flow'));
+    fireEvent.click(await screen.findByRole('button', { name: /next/i }));
+
+    // Clicking the spotlighted element advances; the app's own navigation moves to /b.
+    await screen.findByRole('dialog', { name: 'Click step' });
+    expect(screen.queryByRole('button', { name: /next/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('Go'));
+    await screen.findByRole('dialog', { name: 'Value step' });
+    expect(screen.getByTestId('location')).toHaveTextContent('/b');
+
+    // Next stays disabled until the input holds the expected value.
+    expect(nextButton()).toBeDisabled();
+    expect(screen.getByText('Type ok.')).toBeInTheDocument();
+    fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'nope' } });
+    expect(nextButton()).toBeDisabled();
+    fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'ok' } });
+    await waitFor(() => expect(nextButton()).toBeEnabled());
+    fireEvent.click(nextButton());
+
+    // Reaching the redirect target finishes the submit step.
+    await screen.findByRole('dialog', { name: 'Submit step' });
+    fireEvent.click(screen.getByText('Submit'));
+    await screen.findByRole('dialog', { name: 'Done step' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(hasCompletedTour('flow')).toBe(true);
+  });
+
+  it('pauses when the user leaves the step page and resumes there', async () => {
+    renderTour();
+    fireEvent.click(screen.getByText('Start flow'));
+    fireEvent.click(await screen.findByRole('button', { name: /next/i }));
+    fireEvent.click(await screen.findByText('Go'));
+    await screen.findByRole('dialog', { name: 'Value step' });
+
+    fireEvent.click(screen.getByText('Wander off'));
+    expect(await screen.findByText('Flow tour paused')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Resume' }));
+    expect(await screen.findByRole('dialog', { name: 'Value step' })).toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent('/b');
+  });
+
+  it('restores the active step after a reload', async () => {
+    const first = renderTour();
+    fireEvent.click(screen.getByText('Start flow'));
+    fireEvent.click(await screen.findByRole('button', { name: /next/i }));
+    await screen.findByRole('dialog', { name: 'Click step' });
+    first.unmount();
+
+    renderTour('/a');
+    expect(await screen.findByRole('dialog', { name: 'Click step' })).toBeInTheDocument();
+  });
+
+  it('auto-starts a tour only until it has been ended once', async () => {
+    const first = renderTour('/a', <AutoStart />);
+    await screen.findByRole('dialog', { name: 'Intro step' });
+    fireEvent.click(screen.getByRole('button', { name: 'Skip tour' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    first.unmount();
+
+    renderTour('/a', <AutoStart />);
+    await act(() => new Promise(resolve => setTimeout(resolve, 20)));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
+
+describe('TourProvider captured data', () => {
+  const memoTour: TourDefinition = {
+    id: 'memo',
+    title: 'Memo tour',
+    steps: [
+      {
+        id: 'name',
+        target: '#memo-name',
+        interactive: true,
+        capture: { name: () => document.querySelector<HTMLInputElement>('#memo-name')?.value },
+        title: 'Name step',
+        content: 'Type a name.',
+      },
+      {
+        id: 'pick',
+        target: data => `[data-item=${JSON.stringify(data.name)}]`,
+        advanceOnClick: true,
+        title: 'Pick step',
+        content: data => `Click ${data.name}.`,
+      },
+      {
+        id: 'wait',
+        advanceWhen: () => !!document.querySelector('#memo-result'),
+        title: 'Wait step',
+        content: 'Waiting for the result.',
+      },
+      { id: 'end', title: 'End step', content: 'Done.' },
+    ],
+  };
+
+  function MemoPage() {
+    const { start } = useTour();
+    const [result, setResult] = React.useState(false);
+    return (
+      <>
+        <button onClick={() => start('memo')}>Start memo</button>
+        <input id="memo-name" aria-label="Memo name" />
+        <button data-item="alpha" onClick={() => undefined}>alpha</button>
+        <button data-item="beta" onClick={() => setTimeout(() => setResult(true), 50)}>beta</button>
+        {result && <p id="memo-result">result</p>}
+      </>
+    );
+  }
+
+  beforeEach(() => sessionStorage.clear());
+
+  it('uses values captured by earlier steps and advances when the page shows a result', async () => {
+    render(
+      <MemoryRouter>
+        <TourProvider tours={[memoTour]}>
+          <MemoPage />
+          <TourOverlay />
+        </TourProvider>
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByText('Start memo'));
+    await screen.findByRole('dialog', { name: 'Name step' });
+    fireEvent.input(screen.getByLabelText('Memo name'), { target: { value: 'beta' } });
+    fireEvent.click(screen.getByRole('button', { name: /next/i }));
+
+    expect(await screen.findByText('Click beta.')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('alpha'));
+    expect(screen.getByRole('dialog', { name: 'Pick step' })).toBeInTheDocument();
+    fireEvent.click(screen.getByText('beta'));
+
+    await screen.findByRole('dialog', { name: 'Wait step' });
+    expect(screen.queryByRole('button', { name: /next/i })).not.toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'End step' }, { timeout: 2000 })).toBeInTheDocument();
+  });
+});
+
+describe('placeTooltip', () => {
+  const viewport = { width: 1000, height: 800 };
+  const tooltip = { width: 300, height: 200 };
+
+  it('centers the tooltip when there is no target', () => {
+    expect(placeTooltip(null, tooltip, 'bottom', viewport)).toEqual({ top: 300, left: 350 });
+  });
+
+  it('uses the preferred side when it fits', () => {
+    const target = { top: 100, left: 400, width: 200, height: 50 };
+    expect(placeTooltip(target, tooltip, 'bottom', viewport)).toEqual({ top: 162, left: 350 });
+  });
+
+  it('flips to the opposite side when the preferred one overflows', () => {
+    const target = { top: 650, left: 400, width: 200, height: 50 };
+    expect(placeTooltip(target, tooltip, 'bottom', viewport)).toEqual({ top: 438, left: 350 });
+  });
+
+  it('slides along the edge instead of flipping when only the cross axis overflows', () => {
+    const target = { top: 100, left: 900, width: 80, height: 40 };
+    expect(placeTooltip(target, tooltip, 'bottom', viewport)).toEqual({ top: 152, left: 688 });
+  });
+
+  it('keeps the distance from the target but centers on the anchor', () => {
+    const footer = { top: 500, left: 100, width: 800, height: 100 };
+    const button = { top: 560, left: 700, width: 200, height: 40 };
+    expect(placeTooltip(footer, tooltip, 'top', viewport, button)).toEqual({ top: 288, left: 650 });
+  });
+});

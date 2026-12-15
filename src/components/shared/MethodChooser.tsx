@@ -90,6 +90,7 @@ function MethodOptionRow({ option, onSelect }: { option: MethodOption; onSelect:
     <button
       type="button"
       disabled={option.disabled}
+      data-method-option={option.id}
       onClick={() => onSelect(option.id)}
       className="flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-transparent"
     >
