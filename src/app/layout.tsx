@@ -578,7 +578,7 @@ const MainLayoutContent = ({ children, isWizardMode, globalCapabilities, matched
                   />
                 </div>
               </SidebarHeader>
-              <SidebarContent className="p-2">
+              <SidebarContent className="p-2" data-tour="navigation">
                 <SidebarMenu>
                   {navGroups.map((group, groupIndex) => {
                     if (group.devOnly && !(import.meta.env.DEV || import.meta.env.VITE_FORCE_DEV_OPTIONS)) {
