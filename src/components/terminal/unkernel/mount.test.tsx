@@ -167,7 +167,7 @@ vi.mock("./sdk.ts", () => {
     }),
     kernelUrl: new URL("http://localhost/assets/unkernel.wasm"),
     kernelSmpUrl: null,
-    distros: [{ name: "debian", url: "/terminal/debian.erofs", size: 72531968 }],
+    distros: [{ name: "debian", url: "/terminal/debian.erofs", size: 77783040 }],
   };
 });
 

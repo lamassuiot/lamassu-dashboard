@@ -8,7 +8,9 @@
     "arm64"
   ],
   "scripts": {
+    "predev": "node scripts/fetch-terminal-image.mjs --optional",
     "dev": "vite --host 0.0.0.0",
+    "terminal:image": "node scripts/fetch-terminal-image.mjs",
     "prebuild": "node scripts/generate-version.js",
     "build": "vite build",
     "pretypecheck": "node scripts/generate-version.js",

@@ -6,6 +6,7 @@
 // vendored files import everything from "./sdk.ts" as upstream's do, and this
 // file re-exports it from "unkernel/web".
 import kernelHref from "unkernel/unkernel.wasm?url";
+import debianImage from "../debian-image.json";
 
 export {
 	// Values.
@@ -70,14 +71,14 @@ export const kernelSmpUrl: URL | null = null;
 
 /**
  * The distro images the page offers, debian first (the only one), fetched from
- * /terminal/debian.erofs. That image (debian.erofs of the pinned release
- * v0.2.0-261119-97d7945) is not in the repository: the Dockerfile downloads it
- * (checking its SHA-256); elsewhere it must be provided there, e.g. downloaded
- * into public/terminal/ before the build (its licence texts are already in
- * public/terminal/). Without it the terminal cannot boot.
+ * /terminal/debian.erofs. That image (debian.erofs of the release pinned, with
+ * its SHA-256 and size, in ../debian-image.json) is not in the repository:
+ * scripts/fetch-terminal-image.mjs downloads and checks it, for the Docker
+ * build and into public/terminal/ for `pnpm run dev` (or `pnpm run
+ * terminal:image`). Without it the terminal cannot boot.
  * `size` is the image's size in bytes, shown by the Options tooltip and the
- * Distro check: update it whenever the image is replaced.
+ * Distro check.
  */
 export const distros: { name: string; url: string; size: number; imageId?: string }[] = [
-	{ name: "debian", url: "/terminal/debian.erofs", size: 72531968 },
+	{ name: "debian", url: "/terminal/debian.erofs", size: debianImage.size },
 ];

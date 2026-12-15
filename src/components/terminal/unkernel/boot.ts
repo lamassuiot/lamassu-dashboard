@@ -27,6 +27,7 @@ import { WTerm } from "@wterm/dom";
 import { INLINE_ONCE_KEY, UP_ONCE_KEY } from "./config.ts";
 import { attachDataDisk, detachDataDisk, downloadKwsparse, exportDataDisk, fmtSize, importDataDisk, resetDataDisk, storageState, acquireDiskLock, type DataAttach, type DiskLock } from "./data.ts";
 import { KW as currentKW } from "./kw.ts";
+import debianImage from "../debian-image.json";
 import { browserNet, browserNetSpec } from "./net.ts";
 import { ScreenTail, clearSession, loadSession, saveSession, sessionInfo, sessionMismatch, type SessionDevices, type SessionMeta } from "./session.ts";
 import { takeResumeRequest } from "./ui.ts";
@@ -1126,7 +1127,7 @@ export function start(root: HTMLElement): Boot {
 		const titles: Record<string, string> = { fetch: "Download failed", compile: "Kernel failed to compile", memory: "Not enough memory", boot: "Boot failed", terminal: "The terminal failed to start",
 			worker: "Worker mode cannot run in this browser", distro: "The distro image could not be opened" };
 		const hint = e.kind === "distro" ? `The page reads ${cfg.distro?.url ?? "the image"} from its own server with Range requests. ` +
-			"The dashboard's Docker image includes it; other builds do not bundle the image: provide debian.erofs of the pinned unkernel release (v0.2.0-261119-97d7945) there, for example in public/terminal/ before the build. " +
+			`The dashboard's Docker image includes it; other builds do not bundle the image: provide debian.erofs of the pinned unkernel release (${debianImage.release}) there. In development, "pnpm run terminal:image" downloads it into public/terminal/ ("pnpm run dev" does it on start). ` +
 			"Or set Distro to none under Options and Reboot for the base shell." : undefined;
 		ui.fail(e.kind ?? "boot", e.message, (e.cause as Error | undefined)?.stack ?? e.stack, { title: titles[e.kind ?? ""] ?? "Boot failed", ...(hint ? { hint } : {}) });
 	});
