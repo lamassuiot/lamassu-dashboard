@@ -32,6 +32,7 @@ const COMMON_CLAIMS: ComboboxOption[] = [
   { value: 'name', description: 'Full name' },
   { value: 'groups', description: 'Group memberships' },
   { value: 'roles', description: 'Assigned roles' },
+  { value: 'realm_access.roles', description: 'Keycloak realm roles' },
   { value: 'client_id', description: 'OAuth client ID' },
   { value: 'azp', description: 'Authorized party' },
   { value: 'scope', description: 'Granted scopes' },
