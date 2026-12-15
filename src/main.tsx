@@ -1,12 +1,17 @@
+// First: configures Zod before any schema is used.
+import './lib/zod-config';
 import React, { lazy, Suspense, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router';
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router';
 import '@fontsource-variable/inter/index.css';
 import '@fontsource-variable/roboto/index.css';
 import '@fontsource-variable/jetbrains-mono/index.css';
 import '@fontsource-variable/ibm-plex-sans/index.css';
 import '@fontsource-variable/manrope/index.css';
 import RootLayout from './app/layout';
+import { ModulesProvider, useModules } from './contexts/ModulesContext';
+import { renderModuleRoutes } from './components/modules/module-routes';
+import { UnmatchedRoute } from './components/modules/UnmatchedRoute';
 import DeviceDetailsLayout from './app/devices/details/layout';
 import { LoadingBar } from '@/components/shared/LoadingBar';
 
@@ -15,6 +20,9 @@ const pages = Object.entries(pageModules).map(([file, load]) => ({
   path: file.replace(/^\.\/app/, '').replace(/\/page\.tsx$/, '') || '/',
   Page: lazy(load),
 }));
+
+/** First path segments owned by built-in pages; external modules may not mount under them. */
+const reservedFirstSegments = [...new Set(pages.map(({ path }) => path.split('/')[1]).filter(Boolean))];
 
 function ScrollToTop() {
   const location = useLocation();
@@ -43,6 +51,8 @@ function LegacyKmsKeysRedirect() {
 }
 
 function AppRoutes() {
+  const { modules } = useModules();
+
   return (
     <>
       <ScrollToTop />
@@ -58,13 +68,15 @@ function AppRoutes() {
           ))}
         </Route>
         <Route path="/kms/keys/*" element={<LegacyKmsKeysRedirect />} />
-        <Route path="*" element={<main className="p-6"><h1 className="text-lg font-semibold">Page not found</h1><Link to="/" className="text-primary underline">Go to dashboard</Link></main>} />
+        {renderModuleRoutes(modules)}
+        <Route path="*" element={<UnmatchedRoute loader={<PageLoader />} />} />
       </Routes>
     </>
   );
 }
 
 createRoot(document.getElementById('root')!).render(
+  <ModulesProvider reservedFirstSegments={reservedFirstSegments}>
   <BrowserRouter>
     <RootLayout>
       {/* The layout renders its children inside the content area, so a page chunk that is still
@@ -73,5 +85,6 @@ createRoot(document.getElementById('root')!).render(
         <AppRoutes />
       </Suspense>
     </RootLayout>
-  </BrowserRouter>,
+  </BrowserRouter>
+  </ModulesProvider>,
 );

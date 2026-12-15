@@ -68,7 +68,8 @@ Browser-side PKI operations use `pki.js` and `asn1.js`:
 
 ### Component Structure
 
-- `src/components/ui/` — ShadCN base components (do not modify directly)
+- `packages/ui/` (`@lamassuiot/ui`) — ShadCN base components (`src/ui`) and page-layout components (`src/shared`: `BreadcrumbPage`, `ListPageHero`, `DetailHero`, `MasterDetailLayout`, `TreeNodeCell`, …). Shared at runtime with the microfrontends (Module Federation singleton), so their API is part of the module contract; see `packages/ui/README.md`. The matching files in `src/components/ui/` and `src/components/shared/` are re-export shims.
+- `src/components/ui/` — ShadCN base components (do not modify directly); dashboard-only ones (`sidebar`, `toast`, `chart`, `form`) still live here
 - `src/components/shared/` — cross-cutting components (status badges, dialogs)
 - `src/components/<feature>/` — feature-specific components (ca/, devices/, authz/, etc.)
 - `src/app/` — React Router page components; pages are thin wrappers, logic lives in components and lib

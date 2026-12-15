@@ -47,3 +47,10 @@ version.json
 
 # Browser terminal distro image (downloaded by the Docker build)
 public/terminal/*.erofs
+
+# Playwright artifacts
+/playwright-report/
+/test-results/
+
+# Superpowers working notes (specs, plans, spikes): kept locally, not versioned
+docs/superpowers/

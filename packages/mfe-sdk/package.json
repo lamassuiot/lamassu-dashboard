@@ -1,0 +1,43 @@
+{
+  "name": "@lamassuiot/mfe-sdk",
+  "version": "1.0.0",
+  "description": "Public contract between the Lamassu dashboard shell and its microfrontends.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./theme.css": "./src/theme.css",
+    "./tokens.css": "./src/tokens.css"
+  },
+  "dependencies": {
+    "zod": "^4.6.6"
+  },
+  "peerDependencies": {
+    "react": "^19"
+  },
+  "license": "MPL-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lamassuiot/lamassu-dashboard.git",
+    "directory": "packages/mfe-sdk"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node scripts/copy-css.mjs",
+    "prepack": "pnpm run build"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      },
+      "./theme.css": "./dist/theme.css",
+      "./tokens.css": "./dist/tokens.css"
+    }
+  }
+}

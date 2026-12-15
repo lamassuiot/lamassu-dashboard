@@ -30,11 +30,32 @@ jobs:
         run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Verify lockfile platform coverage
         run: pnpm run verify:lockfile-platforms
+      - name: Verify packaged microfrontend SDK
+        run: pnpm run verify:mfe-package
+      - name: Verify packaged UI components
+        run: pnpm run verify:ui-package
       - name: Run lint
         run: pnpm run lint
       - name: Run typecheck
         run: pnpm run typecheck
+      # The root tsconfig excludes microfrontends/; each module checks itself.
+      - name: Run microfrontend typecheck
+        run: pnpm --filter './microfrontends/*' typecheck
       - name: Run tests
         run: pnpm test
       - name: Build project
         run: pnpm run build
+      - name: Build integration test remote
+        run: pnpm --filter @lamassu/mfe-poc-service build
+      - name: Install Chromium for integration tests
+        run: pnpm exec playwright install --with-deps --only-shell chromium
+      - name: Run headless microfrontend integration tests
+        run: pnpm test:e2e
+      - name: Verify the versioned microfrontend image
+        run: |
+          docker build -f microfrontends/poc-service/Dockerfile --build-arg MODULE_VERSION=v2 -t mfe-smoke:ci .
+          docker run --rm --entrypoint sh mfe-smoke:ci -c '
+            nginx
+            wget -q -O /dev/null http://127.0.0.1:8085/ui/modules/poc-service/v2/remoteEntry.js || exit 1
+            if wget -q -O /dev/null http://127.0.0.1:8085/ui/modules/poc-service/v1/remoteEntry.js; then exit 1; fi
+          '

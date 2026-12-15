@@ -1,0 +1,31 @@
+/*
+ * Theme tokens and keyframes the components use on top of `@lamassuiot/mfe-sdk/theme.css`:
+ * `animate-accordion-*` (Accordion), `animate-loader-indeterminate` (LoadingBar) and `font-heading`
+ * (dialog, sheet, drawer and card titles). The dashboard's globals.css and this package's
+ * styles.css both import it, so there is a single definition.
+ */
+@theme {
+  --animate-accordion-down: accordion-down 0.2s ease-out;
+  --animate-accordion-up: accordion-up 0.2s ease-out;
+  /* LoadingBar's BAR_ANIMATION_MS must match this duration. */
+  --animate-loader-indeterminate: loader-indeterminate 1.2s ease-in-out infinite alternate;
+}
+
+@theme inline {
+  --font-heading: var(--font-sans);
+}
+
+@keyframes loader-indeterminate {
+  from { left: 0%; }
+  to { left: 60%; }
+}
+
+@keyframes accordion-down {
+  from { height: 0; }
+  to { height: var(--radix-accordion-content-height); }
+}
+
+@keyframes accordion-up {
+  from { height: var(--radix-accordion-content-height); }
+  to { height: 0; }
+}

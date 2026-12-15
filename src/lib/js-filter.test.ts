@@ -1,9 +1,14 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { WORKER_SOURCE, checkJsFilterSyntax, runJsFilter } from './js-filter'
+import { WORKER_URL, checkJsFilterSyntax, runJsFilter } from './js-filter'
+
+// The real worker script, as nginx serves it.
+const WORKER_SOURCE = readFileSync(resolve(import.meta.dirname, '../../public', `.${WORKER_URL}`), 'utf8')
 
 class ThrowingWorker {
   constructor() {
-    throw new DOMException('Refused to create a worker from blob: (CSP)', 'SecurityError')
+    throw new DOMException('Refused to create a worker (CSP)', 'SecurityError')
   }
 }
 
@@ -30,27 +35,19 @@ class HangingWorker {
 }
 
 describe('js-filter when the worker cannot run', () => {
-  const createObjectURL = vi.fn(() => 'blob:test')
-  const revokeObjectURL = vi.fn()
-
-  beforeEach(() => {
-    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL }))
-  })
-
   afterEach(() => {
     vi.unstubAllGlobals()
     vi.clearAllMocks()
     HangingWorker.instances = []
   })
 
-  it('does not reject when the worker constructor throws, and releases the object URL', async () => {
+  it('does not reject when the worker constructor throws', async () => {
     vi.stubGlobal('Worker', ThrowingWorker)
 
     await expect(runJsFilter('function () { return true; }', {})).resolves.toMatchObject({
       ok: false,
       error: expect.stringContaining('Content Security Policy'),
     })
-    expect(revokeObjectURL).toHaveBeenCalledWith('blob:test')
   })
 
   it('reports the syntax check as unchecked, not valid, when no worker can start', async () => {
@@ -78,7 +75,6 @@ describe('js-filter when the worker cannot run', () => {
 
     expect(result).toMatchObject({ ok: false, error: expect.stringContaining('did not finish') })
     expect(HangingWorker.instances[0].terminate).toHaveBeenCalled()
-    expect(revokeObjectURL).toHaveBeenCalledWith('blob:test')
   })
 })
 
@@ -93,7 +89,10 @@ class ScriptWorker {
   static scope: Record<string, unknown> & { onmessage: ((message: { data: unknown }) => void) | null }
   private readonly scope: typeof ScriptWorker.scope
 
-  constructor() {
+  static url: unknown
+
+  constructor(url: unknown) {
+    ScriptWorker.url = url
     this.scope = {
       onmessage: null,
       fetch: () => 'network',
@@ -113,7 +112,6 @@ class ScriptWorker {
 
 describe('js-filter worker script', () => {
   beforeEach(() => {
-    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:test', revokeObjectURL: vi.fn() }))
     vi.stubGlobal('Worker', ScriptWorker)
   })
 
@@ -129,6 +127,8 @@ describe('js-filter worker script', () => {
       returnType: 'boolean',
       match: true,
     })
+    // A same-origin file, not a blob: URL, so it is served with its own Content Security Policy.
+    expect(ScriptWorker.url).toBe('/workers/js-filter.js')
   })
 
   it('reports no match when the filter returns false', async () => {

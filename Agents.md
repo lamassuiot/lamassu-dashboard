@@ -114,7 +114,7 @@ Expectations:
 Core areas:
 
 - `src/app/`: React Router page components mapped in `src/main.tsx`
-- `src/components/ui/`: base UI primitives
+- `src/components/ui/`: base UI primitives (most are re-exports of `packages/ui`, `@lamassuiot/ui`, which the microfrontends share at runtime)
 - `src/components/shared/`: reusable app-level components and workflows
 - `src/lib/`: API clients, PKI helpers, and domain logic
 - `src/contexts/`: React contexts such as auth and identifier display
