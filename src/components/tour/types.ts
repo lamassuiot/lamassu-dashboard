@@ -1,0 +1,54 @@
+export type TourPlacement = 'top' | 'bottom' | 'left' | 'right';
+
+/** Values a tour remembers across steps and pages, such as the name the user gave to a new CA. */
+export type TourData = Readonly<Record<string, string>>;
+
+/** A value fixed in the definition, or computed from what the tour has remembered so far. */
+export type TourValue<T> = T | ((data: TourData) => T);
+
+export interface TourStep {
+  id: string;
+  title: string;
+  content: TourValue<string>;
+  /** Pathname the step belongs to. Next/Previous navigate there; elsewhere the tour is shown as paused. */
+  route?: string;
+  /** CSS selector of the element to spotlight. Without it the step is shown centered. */
+  target?: TourValue<string>;
+  placement?: TourPlacement;
+  /**
+   * CSS selector of an element the tooltip is centered on along its placement edge (e.g. the submit button of a
+   * footer). The distance is still measured from the target.
+   */
+  tooltipAnchor?: TourValue<string>;
+  /** Extra space (px) shown around the target. 0, the default, spotlights exactly the element. */
+  spotlightPadding?: number;
+  /**
+   * Lets the user operate the spotlighted element. Implied by `advanceOnClick`, `advanceOnRoute` and
+   * `advanceWhen`. While the target is missing (e.g. the page shows a progress or error state) nothing is blocked.
+   */
+  interactive?: boolean;
+  /** Clicking inside the target moves to the next step (e.g. a button that navigates). */
+  advanceOnClick?: boolean;
+  /** Reaching this pathname moves to the next step (e.g. the redirect after a successful submit). */
+  advanceOnRoute?: string;
+  /** The tour moves to the next step as soon as this returns true (e.g. a result appears on the same page). */
+  advanceWhen?: (data: TourData) => boolean;
+  /** Next stays disabled until this returns true. Re-evaluated on input and periodically. */
+  isComplete?: (data: TourData) => boolean;
+  /** Shown while `isComplete` is false, or while waiting for `advanceOnRoute`/`advanceWhen`. */
+  pendingHint?: string;
+  /** Values read from the page when the user moves forward from this step, available to later steps. */
+  capture?: Readonly<Record<string, () => string | undefined>>;
+}
+
+export interface TourDefinition {
+  id: string;
+  title: string;
+  steps: TourStep[];
+}
+
+export const isStepInteractive = (step: TourStep) =>
+  !!(step.interactive || step.advanceOnClick || step.advanceOnRoute || step.advanceWhen);
+
+export const resolveTourValue = <T,>(value: TourValue<T>, data: TourData): T =>
+  typeof value === 'function' ? (value as (data: TourData) => T)(data) : value;

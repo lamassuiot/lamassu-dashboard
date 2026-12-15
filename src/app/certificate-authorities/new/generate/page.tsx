@@ -451,7 +451,7 @@ export default function CreateCaGeneratePage() {
             <p className="text-sm text-muted-foreground mt-1">Select the crypto engine and algorithm for the new key pair.</p>
           </div>
           <div className="space-y-4 lg:col-span-2">
-            <div className="space-y-1.5">
+            <div className="space-y-1.5" data-tour="ca-engine">
               <Label>Crypto Engine</Label>
               <CryptoEngineSelector
                 value={cryptoEngineId}
@@ -465,7 +465,7 @@ export default function CreateCaGeneratePage() {
               )}
               <p className="text-xs text-muted-foreground">Hardware or software engine that will manage this key.</p>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-4" data-tour="ca-key-spec">
               <div className="space-y-1.5">
                 <Label htmlFor="keyType">Key Type</Label>
                 <Select value={keyType} onValueChange={handleKeyTypeChange} disabled={!selectedEngine || isSubmitting}>
@@ -504,47 +504,49 @@ export default function CreateCaGeneratePage() {
             <p className="text-sm text-muted-foreground mt-1">Define the CA type, identity, and chain relationship.</p>
           </div>
           <div className="space-y-4 lg:col-span-2">
-            <CardSelector
-              label="CA Type"
-              value={caType}
-              onChange={handleCaTypeChange}
-              disabled={isSubmitting}
-              options={[
-                { value: 'root', label: 'Root CA', description: 'Self-signed trust anchor. Top of the certificate chain.', icon: Shield },
-                { value: 'intermediate', label: 'Intermediate CA', description: 'Signed by a parent CA. Issues end-entity certificates.', icon: BookText },
-              ]}
-            />
-            {caType === 'intermediate' && (
-              <div className="space-y-1.5">
-                <Label htmlFor="parentCa">Parent Certification Authority</Label>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => setIsParentCaModalOpen(true)}
-                  className="w-full justify-start text-left font-normal"
-                  id="parentCa"
-                  disabled={isLoadingDependencies || isSubmitting}
-                  aria-invalid={!selectedParentCa}
-                  aria-describedby={!selectedParentCa ? 'generate-ca-parent-error' : undefined}
-                >
-                  {isLoadingDependencies ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : selectedParentCa ? `Selected: ${selectedParentCa.name}` : "Select Parent Certification Authority..."}
-                </Button>
-                {selectedParentCa && (
-                  <CaVisualizerCard ca={selectedParentCa} className="shadow-none border-border" allCryptoEngines={allCryptoEngines} />
-                )}
-                {!selectedParentCa && (
-                  <FormFieldError id="generate-ca-parent-error" title="Parent Certification Authority required." description="Select one for the intermediate CA." />
-                )}
-              </div>
-            )}
-            {caType === 'root' && (
-              <div className="space-y-1.5">
-                <Label htmlFor="issuerName">Issuer</Label>
-                <Input id="issuerName" value="Self-signed" disabled className="bg-muted/50" />
-                <p className="text-xs text-muted-foreground">Root CAs are self-signed.</p>
-              </div>
-            )}
-            <div className="space-y-1.5">
+            <div className="space-y-4" data-tour="ca-type">
+              <CardSelector
+                label="CA Type"
+                value={caType}
+                onChange={handleCaTypeChange}
+                disabled={isSubmitting}
+                options={[
+                  { value: 'root', label: 'Root CA', description: 'Self-signed trust anchor. Top of the certificate chain.', icon: Shield },
+                  { value: 'intermediate', label: 'Intermediate CA', description: 'Signed by a parent CA. Issues end-entity certificates.', icon: BookText },
+                ]}
+              />
+              {caType === 'intermediate' && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="parentCa">Parent Certification Authority</Label>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => setIsParentCaModalOpen(true)}
+                    className="w-full justify-start text-left font-normal"
+                    id="parentCa"
+                    disabled={isLoadingDependencies || isSubmitting}
+                    aria-invalid={!selectedParentCa}
+                    aria-describedby={!selectedParentCa ? 'generate-ca-parent-error' : undefined}
+                  >
+                    {isLoadingDependencies ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : selectedParentCa ? `Selected: ${selectedParentCa.name}` : "Select Parent Certification Authority..."}
+                  </Button>
+                  {selectedParentCa && (
+                    <CaVisualizerCard ca={selectedParentCa} className="shadow-none border-border" allCryptoEngines={allCryptoEngines} />
+                  )}
+                  {!selectedParentCa && (
+                    <FormFieldError id="generate-ca-parent-error" title="Parent Certification Authority required." description="Select one for the intermediate CA." />
+                  )}
+                </div>
+              )}
+              {caType === 'root' && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="issuerName">Issuer</Label>
+                  <Input id="issuerName" value="Self-signed" disabled className="bg-muted/50" />
+                  <p className="text-xs text-muted-foreground">Root CAs are self-signed.</p>
+                </div>
+              )}
+            </div>
+            <div className="space-y-1.5" data-tour="ca-name">
               <Label htmlFor="caName">CA Name (Common Name)</Label>
               <Input
                 id="caName"
@@ -571,7 +573,7 @@ export default function CreateCaGeneratePage() {
             <p className="font-semibold">Subject Distinguished Name</p>
             <p className="text-sm text-muted-foreground mt-1">Optional X.509 subject fields. The CA Name above becomes the Common Name (CN).</p>
           </div>
-          <div className="space-y-4 lg:col-span-2">
+          <div className="space-y-4 lg:col-span-2" data-tour="ca-subject">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <Label htmlFor="country">Country (C)</Label>
@@ -608,7 +610,7 @@ export default function CreateCaGeneratePage() {
             <p className="font-semibold">CA Certificate Profile</p>
             <p className="text-sm text-muted-foreground mt-1">Optionally specify an issuance profile for the CA's own certificate. Different from the default issuance profile.</p>
           </div>
-          <div className="space-y-4 lg:col-span-2">
+          <div className="space-y-4 lg:col-span-2" data-tour="ca-certificate-profile">
             <CardSelector
               label="Profile Mode"
               value={caProfileMode}
@@ -673,7 +675,7 @@ export default function CreateCaGeneratePage() {
             <p className="font-semibold">Expiration</p>
             <p className="text-sm text-muted-foreground mt-1">Define when the CA certificate expires. Overridden by the CA Certificate Profile when one is selected.</p>
           </div>
-          <div className="lg:col-span-2">
+          <div className="lg:col-span-2" data-tour="ca-expiration">
             {effectiveCaValidity ? (
               <div className="space-y-4">
                 <Alert>
@@ -707,7 +709,7 @@ export default function CreateCaGeneratePage() {
             <p className="font-semibold">Default Issuance Profile</p>
             <p className="text-sm text-muted-foreground mt-1">Select or create the profile used by default when this CA issues certificates.</p>
           </div>
-          <div className="lg:col-span-2">
+          <div className="lg:col-span-2" data-tour="ca-issuance-profile">
             <SigningProfileSelector
               profileMode={profileMode}
               onProfileModeChange={setProfileMode}
@@ -723,13 +725,15 @@ export default function CreateCaGeneratePage() {
           </div>
         </div>
 
-        <FormSubmitFooter
-          errors={validationErrors}
-          warnings={validationWarnings}
-          isSubmitting={isSubmitting}
-          idleLabel="Create Certification Authority"
-          submittingLabel="Creating..."
-        />
+        <div data-tour="ca-submit">
+          <FormSubmitFooter
+            errors={validationErrors}
+            warnings={validationWarnings}
+            isSubmitting={isSubmitting}
+            idleLabel="Create Certification Authority"
+            submittingLabel="Creating..."
+          />
+        </div>
       </form>
 
       <CaSelectorModal

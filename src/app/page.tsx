@@ -6,9 +6,9 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { DeviceStatusChartCard } from '@/components/home/DeviceStatusChartCard';
 import { CaExpiryTimeline } from '@/components/home/CaExpiryTimeline';
 import { SummaryStatsCard } from '@/components/home/SummaryStatsCard';
-import { TourOverlay } from '@/components/ui/tour-overlay';
-import { TourControl } from '@/components/ui/tour-control';
-import { useHomeTour } from '@/hooks/use-home-tour';
+import { useAutoStartTour } from '@/components/tour/TourProvider';
+import { TourLauncher } from '@/components/tour/TourLauncher';
+import { HOME_TOUR_ID } from '@/components/tour/tours';
 import { useAuth } from '@/contexts/AuthContext';
 import type { CA } from '@/lib/ca-data';
 import { fetchAndProcessCAs, fetchCaStatsSummary, fetchCertificatesStats } from '@/lib/ca-data';
@@ -65,10 +65,7 @@ function TimelinePlaceholder({ children }: Readonly<{ children: React.ReactNode 
 
 export default function HomePage() {
   const { isLoggedIn, isLoading: authLoading } = useAuth();
-  const { isTourVisible, tourSteps, completeTour, skipTour, startTour } = useHomeTour({
-    isAuthenticated: isLoggedIn,
-    authLoading,
-  });
+  useAutoStartTour(HOME_TOUR_ID, isLoggedIn && !authLoading);
 
   // State for timeline
   const [allCAs, setAllCAs] = useState<CA[]>([]);
@@ -214,7 +211,7 @@ export default function HomePage() {
         <Button onClick={loadInitialData} variant="secondary" disabled={isReloading} data-tour="refresh-button">
           <RefreshCw className={cn("mr-2 h-4 w-4", isReloading && "animate-spin")} /> Refresh All
         </Button>
-        <TourControl showText size="default" onStartTour={startTour} />
+        <TourLauncher tourId={HOME_TOUR_ID} label="Take Tour" />
       </div>
       <div className="flex flex-col gap-8 xl:flex-row xl:items-stretch">
         <div className="min-w-0 flex-1" data-tour="ca-timeline">
@@ -227,13 +224,6 @@ export default function HomePage() {
       <div data-tour="summary-stats">
         <SummaryStatsCard stats={summaryStats} isLoading={isLoadingStats} />
       </div>
-
-      <TourOverlay
-        steps={tourSteps}
-        isVisible={isTourVisible}
-        onComplete={completeTour}
-        onSkip={skipTour}
-      />
     </BreadcrumbPage>
   );
 }
