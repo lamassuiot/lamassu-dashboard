@@ -2,7 +2,6 @@
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import {
   Select,
   SelectContent,
@@ -10,9 +9,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Plus, Trash2, Info } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import type { ClaimCondition } from '@/types/authz';
 import { FormFieldError } from '@/components/shared/FormValidationSummary';
+import { ComboboxInput, type ComboboxOption } from '@/components/shared/ComboboxInput';
+import { cn } from '@/lib/utils';
 
 interface OidcClaimsEditorProps {
   claims: ClaimCondition[];
@@ -22,20 +23,46 @@ interface OidcClaimsEditorProps {
   onUpdate: (index: number, field: keyof ClaimCondition, value: string) => void;
 }
 
-export function OidcClaimsEditor({ claims, disabled, onAdd, onRemove, onUpdate }: OidcClaimsEditorProps) {
-  return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <p className="text-sm text-muted-foreground">
-          Define claim conditions used to match the JWT of an incoming authentication request.
-        </p>
-        <Button type="button" variant="outline" size="sm" onClick={onAdd} className="shrink-0" disabled={disabled}>
-          <Plus className="mr-1.5 h-3.5 w-3.5" />
-          Add Claim
-        </Button>
-      </div>
+// Suggestions only: any claim name present in the token can be typed.
+const COMMON_CLAIMS: ComboboxOption[] = [
+  { value: 'sub', description: 'Subject identifier' },
+  { value: 'email', description: 'Email address' },
+  { value: 'email_verified', description: 'Email verified' },
+  { value: 'preferred_username', description: 'Username' },
+  { value: 'name', description: 'Full name' },
+  { value: 'groups', description: 'Group memberships' },
+  { value: 'roles', description: 'Assigned roles' },
+  { value: 'client_id', description: 'OAuth client ID' },
+  { value: 'azp', description: 'Authorized party' },
+  { value: 'scope', description: 'Granted scopes' },
+  { value: 'aud', description: 'Audience' },
+  { value: 'iss', description: 'Issuer' },
+];
 
-      {claims.length === 0 && (
+const OPERATOR_LABEL: Record<ClaimCondition['operator'], string> = {
+  equals: 'equals',
+  contains: 'contains',
+  matches: 'matches regex',
+};
+
+const VALUE_PLACEHOLDER: Record<ClaimCondition['operator'], string> = {
+  equals: 'alice@example.com',
+  contains: 'admins',
+  matches: '^[a-z]+@example\\.com$',
+};
+
+// Row layout: connector · claim · operator · value · remove.
+// Below `sm` the claim and operator take full rows and value shares a row with remove.
+const ROW_GRID =
+  'grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:grid-cols-[2.75rem_minmax(0,1fr)_9.5rem_minmax(0,1.4fr)_2rem] sm:items-center';
+
+export function OidcClaimsEditor({ claims, disabled, onAdd, onRemove, onUpdate }: OidcClaimsEditorProps) {
+  if (claims.length === 0) {
+    return (
+      <div className="space-y-2">
+        <p className="text-sm text-muted-foreground">
+          Match incoming JWTs by their claims. Every condition must hold.
+        </p>
         <Button
           type="button"
           variant="outline"
@@ -43,101 +70,159 @@ export function OidcClaimsEditor({ claims, disabled, onAdd, onRemove, onUpdate }
           disabled={disabled}
           aria-invalid
           aria-describedby="oidc-claims-required-error"
-          className="h-auto w-full flex-col gap-2 border-dashed py-6"
+          className="h-auto w-full justify-start border-dashed py-3 text-sm text-muted-foreground"
         >
-          <Plus className="h-4 w-4 text-muted-foreground" />
-          <span className="text-sm font-medium">Add your first claim condition</span>
-          <span className="text-xs text-muted-foreground">At least one claim is required to identify this principal</span>
+          <Plus className="mr-2 h-3.5 w-3.5" />
+          Add claim condition
         </Button>
-      )}
-      {claims.length === 0 && (
-        <FormFieldError id="oidc-claims-required-error" title="Claim condition required." description="Add at least one claim before saving." />
-      )}
-
-      <div className="rounded-lg border divide-y">
-        {claims.map((claim, index) => (
-          <div key={index} className="p-4">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-sm font-medium">Claim condition {index + 1}</span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                onClick={() => onRemove(index)}
-                disabled={disabled}
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </Button>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <div className="space-y-1.5">
-                <Label className="text-sm">
-                  Claim Name <span className="text-destructive">*</span>
-                </Label>
-                <Input
-                  placeholder="sub, email, groups"
-                  value={claim.claim}
-                  onChange={(e) => onUpdate(index, 'claim', e.target.value)}
-                  required
-                  disabled={disabled}
-                  className="font-mono text-sm"
-                  aria-invalid={!claim.claim.trim()}
-                  aria-describedby={!claim.claim.trim() ? `oidc-claim-name-${index}-error` : undefined}
-                />
-                {!claim.claim.trim() && <FormFieldError id={`oidc-claim-name-${index}-error`} title="Claim Name required." />}
-              </div>
-
-              <div className="space-y-1.5">
-                <Label className="text-sm">Operator</Label>
-                <Select
-                  value={claim.operator}
-                  onValueChange={(value: 'equals' | 'contains' | 'matches') =>
-                    onUpdate(index, 'operator', value)
-                  }
-                  disabled={disabled}
-                >
-                  <SelectTrigger className="text-sm">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="equals">Equals</SelectItem>
-                    <SelectItem value="contains">Contains</SelectItem>
-                    <SelectItem value="matches">Matches (Regex)</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label className="text-sm">
-                  Value <span className="text-destructive">*</span>
-                </Label>
-                <Input
-                  placeholder={
-                    claim.operator === 'matches' ? '^[a-z]+@example\\.com$' : 'Claim value'
-                  }
-                  value={claim.value}
-                  onChange={(e) => onUpdate(index, 'value', e.target.value)}
-                  required
-                  disabled={disabled}
-                  className="font-mono text-sm"
-                  aria-invalid={!claim.value.trim()}
-                  aria-describedby={!claim.value.trim() ? `oidc-claim-value-${index}-error` : undefined}
-                />
-                {!claim.value.trim() && <FormFieldError id={`oidc-claim-value-${index}-error`} title="Claim Value required." />}
-              </div>
-            </div>
-
-            {claim.operator === 'matches' && (
-              <p className="mt-2.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-                <Info className="h-3.5 w-3.5 shrink-0" />
-                Regex pattern. Ensure it is valid before saving.
-              </p>
-            )}
-          </div>
-        ))}
+        <FormFieldError
+          id="oidc-claims-required-error"
+          title="Claim condition required."
+          description="Add at least one to identify this principal."
+        />
       </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-muted-foreground">
+        Match incoming JWTs by their claims. Every condition must hold.
+      </p>
+
+      <div className="space-y-2">
+        <div
+          aria-hidden
+          className={cn(ROW_GRID, 'hidden px-px text-xs font-medium text-muted-foreground sm:grid')}
+        >
+          <span />
+          <span>Claim</span>
+          <span>Operator</span>
+          <span>Value</span>
+          <span />
+        </div>
+
+        <ul className="space-y-2">
+          {claims.map((claim, index) => {
+            const missingClaim = !claim.claim.trim();
+            const missingValue = !claim.value.trim();
+            const errorId = `oidc-claim-${index}-error`;
+            const hintId = `oidc-claim-${index}-hint`;
+            const describedBy = [missingClaim || missingValue ? errorId : null, claim.operator === 'matches' ? hintId : null]
+              .filter(Boolean)
+              .join(' ') || undefined;
+
+            return (
+              <li key={index} className="space-y-1.5">
+                <div className={ROW_GRID}>
+                  <span
+                    aria-hidden
+                    className="hidden font-mono text-xs uppercase tracking-wide text-muted-foreground sm:block sm:text-right"
+                  >
+                    {index === 0 ? 'where' : 'and'}
+                  </span>
+
+                  <ComboboxInput
+                    aria-label={`Condition ${index + 1} claim`}
+                    placeholder="Pick or type a claim"
+                    value={claim.claim}
+                    onValueChange={(value) => onUpdate(index, 'claim', value)}
+                    options={COMMON_CLAIMS}
+                    customValueHint={(value) => (
+                      <>Custom claim <code className="font-mono text-foreground">{value}</code></>
+                    )}
+                    required
+                    disabled={disabled}
+                    spellCheck={false}
+                    className="col-span-2 sm:col-span-1"
+                    inputClassName="font-mono text-sm placeholder:font-sans"
+                    aria-invalid={missingClaim}
+                    aria-describedby={describedBy}
+                  />
+
+                  <Select
+                    value={claim.operator}
+                    onValueChange={(value: ClaimCondition['operator']) => onUpdate(index, 'operator', value)}
+                    disabled={disabled}
+                  >
+                    <SelectTrigger
+                      aria-label={`Condition ${index + 1} operator`}
+                      className="col-span-2 text-sm sm:col-span-1"
+                    >
+                      <SelectValue>{OPERATOR_LABEL[claim.operator]}</SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="equals">equals</SelectItem>
+                      <SelectItem value="contains">contains</SelectItem>
+                      <SelectItem value="matches">matches regex</SelectItem>
+                    </SelectContent>
+                  </Select>
+
+                  <Input
+                    aria-label={`Condition ${index + 1} value`}
+                    placeholder={VALUE_PLACEHOLDER[claim.operator]}
+                    value={claim.value}
+                    onChange={(e) => onUpdate(index, 'value', e.target.value)}
+                    required
+                    disabled={disabled}
+                    spellCheck={false}
+                    autoComplete="off"
+                    className="font-mono text-sm"
+                    aria-invalid={missingValue}
+                    aria-describedby={describedBy}
+                  />
+
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Remove condition ${index + 1}`}
+                    className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                    onClick={() => onRemove(index)}
+                    disabled={disabled}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+
+                {(missingClaim || missingValue || claim.operator === 'matches') && (
+                  <div className="space-y-1 sm:pl-[3.25rem]">
+                    {(missingClaim || missingValue) && (
+                      <FormFieldError
+                        id={errorId}
+                        title={
+                          missingClaim && missingValue
+                            ? 'Claim and value required.'
+                            : missingClaim
+                              ? 'Claim required.'
+                              : 'Value required.'
+                        }
+                      />
+                    )}
+                    {claim.operator === 'matches' && (
+                      <p id={hintId} className="text-xs text-muted-foreground">
+                        Regular expression. Check that it is valid before saving.
+                      </p>
+                    )}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        onClick={onAdd}
+        disabled={disabled}
+        className="-ml-2 text-muted-foreground hover:text-foreground sm:ml-[3.25rem]"
+      >
+        <Plus className="mr-1.5 h-3.5 w-3.5" />
+        Add condition
+      </Button>
     </div>
   );
 }
