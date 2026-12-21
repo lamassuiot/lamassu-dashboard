@@ -35,6 +35,7 @@ import { FormFieldError, getFormErrorMessages } from '@/components/shared/FormVa
 import { FormSubmitFooter } from '@/components/shared/FormSubmitFooter';
 import { getIssuanceProfileValidationErrors, type CaProfileMode } from '@/lib/ca-form-validation';
 import { getEffectiveCaStatus, INDEFINITE_CA_EXPIRATION, toApiCaExpiration } from '@/lib/ca-utils';
+import type { CaCreatedState } from '@/lib/submit-redirect-state';
 
 
 /** Parents must be able to sign: active and not an external public CA. */
@@ -405,7 +406,8 @@ export default function CreateCaGeneratePage() {
 
       sileo.success({ title: "Certification Authority Creation Successful", description: `Certification Authority "${caName}" has been created.` });
       // The guided CA setup continues on the list with the new CA, found by its ID: names are not unique.
-      navigate('/certificate-authorities', { state: { caCreated: true, createdCaId: createdCa.id, createdCaName: caName.trim() } });
+      const state: CaCreatedState = { caCreated: true, createdCaId: createdCa.id, createdCaName: caName.trim() };
+      navigate('/certificate-authorities', { state });
 
     } catch (error: any) {
       console.error("CA Creation API Error:", error);

@@ -1,3 +1,4 @@
+import { RA_CREATED } from '@/lib/submit-redirect-state';
 import { allOf, inputValueMatches, markedSelected as selected } from '../conditions';
 import type { TourDefinition } from '../types';
 
@@ -60,7 +61,7 @@ export const createEstBootstrapRaTour: TourDefinition = {
       title: 'Review certificate validation', content: 'Review the chain depth, expiry and revocation settings for bootstrap certificates. A chain validation level of -1 checks the full chain; only relax validation when your deployment requires it.',
     },
     {
-      id: 'bootstrap-submit', ...FORM, target: '[data-tour="ra-submit"]', spotlightPadding: SECTION_PADDING, tooltipAnchor: '[data-tour="ra-submit"] button[type="submit"]', placement: 'top', advanceOnRoute: LIST, advanceOnRouteState: 'raCreated', allowPageInteraction: true,
+      id: 'bootstrap-submit', ...FORM, target: '[data-tour="ra-submit"]', spotlightPadding: SECTION_PADDING, tooltipAnchor: '[data-tour="ra-submit"] button[type="submit"]', placement: 'top', advanceOnRoute: LIST, advanceOnRouteState: RA_CREATED, allowPageInteraction: true,
       pendingHint: 'The guide continues after the RA is created.',
       title: 'Create the RA', content: 'Review the remaining device, re-enrollment and distribution settings. Resolve any form errors, then click Create RA. The form saves only when you submit it.',
     },

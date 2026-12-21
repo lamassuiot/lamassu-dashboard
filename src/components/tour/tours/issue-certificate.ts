@@ -108,7 +108,7 @@ export const issuanceTour: TourDefinition = {
       advanceWhen: () => !!document.querySelector(CERT_ISSUED),
       pendingHint: 'The guide continues once the certificate is issued.',
       title: 'Issue the certificate',
-      content: 'Fix any issue listed above the button, then click Generate & Issue. Your browser generates the key pair and the CSR, and the CA signs it.',
+      content: 'Fix any issue listed above the button, then click it to issue. With Generate & Issue your browser creates the key pair and the CSR; with an uploaded CSR the key stays where you generated it. Either way, the CA signs the CSR.',
     },
     {
       id: 'cert-issued',

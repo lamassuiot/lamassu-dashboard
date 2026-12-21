@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router';
+import type { CaCreatedState } from '@/lib/submit-redirect-state';
 import { TourProvider } from '../TourProvider';
 import { TourOverlay } from '../TourOverlay';
 import type { TourDefinition } from '../types';
@@ -15,7 +16,7 @@ function Controls() {
   const { pathname, search } = useLocation();
   return <>
     <output data-testid="url">{pathname + search}</output>
-    <button onClick={() => navigate(list, { state: { caCreated: true, createdCaId: 'new', createdCaName: 'Factory' } })}>Save CA</button>
+    <button onClick={() => navigate(list, { state: { caCreated: true, createdCaId: 'new', createdCaName: 'Factory' } satisfies CaCreatedState })}>Save CA</button>
     <button onClick={() => navigate(issue + 'old')}>Other CA</button>
     <button onClick={() => navigate(issue + 'new')}>New CA</button>
     <button data-method-option="generate">Generate</button>

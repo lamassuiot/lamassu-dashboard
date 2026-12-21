@@ -122,9 +122,15 @@ interface TourProviderProps {
   children: React.ReactNode;
 }
 
-/** The navigation state without the given success flag; scroll is kept, since only the state changes. */
-function withoutFlag(state: unknown, flag: string): Record<string, unknown> {
-  const entries = state && typeof state === 'object' ? Object.entries(state).filter(([key]) => key !== flag) : [];
+/** The success flags of the navigation state that a tour step advances on (`advanceOnRouteState`). */
+function successFlagsIn(state: unknown, flags: ReadonlySet<string>): string[] {
+  if (!state || typeof state !== 'object') return [];
+  return Object.entries(state).filter(([key, value]) => flags.has(key) && value === true).map(([key]) => key);
+}
+
+/** The navigation state without the given success flags; scroll is kept, since only the state changes. */
+function withoutFlags(state: unknown, flags: readonly string[]): Record<string, unknown> {
+  const entries = state && typeof state === 'object' ? Object.entries(state).filter(([key]) => !flags.includes(key)) : [];
   return { ...Object.fromEntries(entries), preserveScroll: true };
 }
 
@@ -138,6 +144,10 @@ export function TourProvider({ tours, children }: Readonly<TourProviderProps>) {
   navigationStateRef.current = navigationState;
 
   const toursById = useMemo(() => new Map(tours.map(t => [t.id, t])), [tours]);
+  const successFlags = useMemo(
+    () => new Set(tours.flatMap(t => t.steps.flatMap(s => (s.advanceOnRouteState ? [s.advanceOnRouteState] : [])))),
+    [tours],
+  );
   const [active, setActive] = useState<ActiveTour | null>(readActiveTour);
   const activeRef = useRef(active);
   activeRef.current = active;
@@ -213,14 +223,18 @@ export function TourProvider({ tours, children }: Readonly<TourProviderProps>) {
   useEffect(() => {
     if (active && reachedDestination) {
       goTo(active.tourId, active.stepIndex + 1, false, captureFrom(active, navigationState));
-      // The success flag stays in this history entry. Drop it, so returning to the entry later (e.g. from the
-      // back-button menu) cannot pass for another successful submit.
-      const flag = step?.advanceOnRouteState;
-      if (flag) navigate(pathname + search, { replace: true, state: withoutFlag(navigationState, flag) });
     } else if (offRoute) {
       setActive(restorableTour(active, tour, step));
     }
-  }, [active, tour, step, reachedDestination, offRoute, navigationState, goTo, captureFrom, navigate, pathname, search]);
+  }, [active, tour, step, reachedDestination, offRoute, navigationState, goTo, captureFrom]);
+
+  // A success flag stays in its history entry. Drop it as soon as the entry is shown, whether a tour advanced on it
+  // or no tour was running, so returning to the entry later (e.g. from the back-button menu) cannot pass for another
+  // successful submit. Runs after the effect above, which already read the flag.
+  useEffect(() => {
+    const flags = successFlagsIn(navigationState, successFlags);
+    if (flags.length) navigate(pathname + search, { replace: true, state: withoutFlags(navigationState, flags) });
+  }, [navigationState, successFlags, navigate, pathname, search]);
 
   // Pages such as certificate issuance need their query string (`?caId=`), so Resume returns to the full URL.
   const url = pathname + search;
@@ -265,13 +279,13 @@ export function useTour(): TourContextValue {
   return context;
 }
 
-/** Starts `tourId` once per browser, after a short delay, unless it was already finished or another tour runs. */
 /** Whether the step on screen asks the app to keep the named hidden UI (e.g. a menu) open. See `TourStep.reveal`. */
 export function useTourReveals(name: string): boolean {
   const { step, status } = useTour();
   return status === 'active' && step?.reveal === name;
 }
 
+/** Starts `tourId` once per browser, after a short delay, unless it was already finished or another tour runs. */
 export function useAutoStartTour(tourId: string, enabled: boolean, delayMs = 1500) {
   const { tour, start } = useTour();
   const seen = useRef<string | null>(null);

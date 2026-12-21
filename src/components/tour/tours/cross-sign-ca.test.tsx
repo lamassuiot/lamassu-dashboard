@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { MemoryRouter, useNavigate } from 'react-router';
+import type { CrossSignedState } from '@/lib/submit-redirect-state';
 import { TourProvider } from '../TourProvider';
 import { TourOverlay } from '../TourOverlay';
 import { crossSignCaTour } from './cross-sign-ca';
@@ -12,7 +13,7 @@ function Page() {
   const navigate = useNavigate();
   return <>
     <button onClick={() => navigate(details + 'other')}>Open another CA</button>
-    <button onClick={() => navigate(details + 'cross', { state: { crossSigned: true, signerName: 'New Root', targetName: 'Old Root' } })}>
+    <button onClick={() => navigate(details + 'cross', { state: { crossSigned: true, signerName: 'New Root', targetName: 'Old Root' } satisfies CrossSignedState })}>
       Cross-sign
     </button>
   </>;

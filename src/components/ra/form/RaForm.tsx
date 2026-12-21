@@ -48,6 +48,7 @@ import { RaFormHeader } from './RaFormHeader';
 import { ReenrollmentSection } from './ReenrollmentSection';
 import type { RaFormDependencies, RaSectionProps } from './types';
 import { FormPageSkeleton } from '@/components/shared/PageSkeletons';
+import type { RaCreatedState } from '@/lib/submit-redirect-state';
 
 /** Protocol-specific settings shown as tabs; the remaining sections are always visible above them. */
 const enrollmentTabs = [
@@ -237,7 +238,7 @@ export function RaForm({ raId }: { raId: string | null }) {
         title: isEditMode ? 'Changes saved' : 'Registration Authority created',
         description: `"${payload.name}" ${isEditMode ? 'was updated' : 'is ready to enroll devices'}.`,
       });
-      if (!isEditMode) navigate('/registration-authorities', { state: { raCreated: true } });
+      if (!isEditMode) navigate('/registration-authorities', { state: { raCreated: true } satisfies RaCreatedState });
     } catch (error) {
       sileo.error({ title: 'Operation Failed', description: error instanceof Error ? error.message : String(error) });
     } finally {

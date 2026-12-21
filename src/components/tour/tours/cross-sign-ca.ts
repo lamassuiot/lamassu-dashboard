@@ -1,3 +1,4 @@
+import { CROSS_SIGNED, submitStateField, type CrossSignedState } from '@/lib/submit-redirect-state';
 import { markedSelected } from '../conditions';
 import type { TourData, TourDefinition } from '../types';
 import { CA_LIST, SECTION_PADDING } from './shared';
@@ -12,12 +13,6 @@ const SUBMIT = '[data-tour="cross-sign-submit"]';
 
 const signerOf = (data: TourData) => data.signerName || 'The signer CA';
 const targetOf = (data: TourData) => data.targetName || 'the target CA';
-
-/** Reads a string the cross-sign form left in the navigation state of the new CA's page. */
-const fromState = (key: string) => (state: unknown) => {
-  const value = (state as Record<string, unknown> | null)?.[key];
-  return typeof value === 'string' ? value : undefined;
-};
 
 /** Walks through the real cross-sign form. Nothing is signed until the user submits it. */
 export const crossSignCaTour: TourDefinition = {
@@ -90,8 +85,8 @@ export const crossSignCaTour: TourDefinition = {
       placement: 'top',
       // Only the redirect after a successful cross-sign counts, not opening another CA's details.
       advanceOnRoute: CA_DETAILS,
-      advanceOnRouteState: 'crossSigned',
-      capture: { signerName: fromState('signerName'), targetName: fromState('targetName') },
+      advanceOnRouteState: CROSS_SIGNED,
+      capture: { signerName: submitStateField<CrossSignedState>('signerName'), targetName: submitStateField<CrossSignedState>('targetName') },
       pendingHint: 'The guide continues once the CA is cross-signed.',
       title: 'Cross-sign',
       content: 'Fix any issue listed above the button and read the warnings, then click Cross-sign. The signer signs a certificate for the key the target keeps in the KMS.',

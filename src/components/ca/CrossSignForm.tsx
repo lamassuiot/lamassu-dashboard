@@ -31,6 +31,7 @@ import { isValidPositiveDuration } from '@/lib/duration';
 import { FormSubmitFooter } from '@/components/shared/FormSubmitFooter';
 import { CrossSignPairSelector } from './CrossSignPairSelector';
 import { FormPageSkeleton } from '@/components/shared/PageSkeletons';
+import type { CrossSignedState } from '@/lib/submit-redirect-state';
 
 function Section({ title, description, tourId, children }: Readonly<{ title: string; description: string; tourId?: string; children: React.ReactNode }>) {
   return (
@@ -197,9 +198,8 @@ export function CrossSignForm() {
       sileo.success({ title: 'Cross-signed', description: `"${signer.name}" issued a certificate for "${target.name}".` });
       // The backend generates the ID of the new CA entry. The state tells the guided tour the pair was cross-signed.
       if (created?.id) {
-        navigate(`/certificate-authorities/details?caId=${encodeURIComponent(created.id)}`, {
-          state: { crossSigned: true, signerName: signer.name, targetName: target.name },
-        });
+        const state: CrossSignedState = { crossSigned: true, signerName: signer.name, targetName: target.name };
+        navigate(`/certificate-authorities/details?caId=${encodeURIComponent(created.id)}`, { state });
       } else {
         router.push('/certificate-authorities');
       }

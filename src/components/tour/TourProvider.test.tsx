@@ -380,6 +380,43 @@ describe('route-gated tour steps', () => {
     sessionStorage.clear();
     localStorage.clear();
   });
+
+  it('drops the success flag of a submit made while no tour was running', async () => {
+    const gatedTour: TourDefinition = {
+      id: 'gated', title: 'Gated', steps: [
+        { id: 'submit-gated', route: '/form', title: 'Create item', content: 'Submit.', advanceOnRoute: '/list', advanceOnRouteState: 'created' },
+        { id: 'created', route: '/list', title: 'Item created', content: 'Done.' },
+      ],
+    };
+    function ControlsForGatedTour() {
+      const { start } = useTour();
+      const navigate = useNavigate();
+      return <>
+        <button onClick={() => start('gated')}>Start gated tour</button>
+        <button onClick={() => navigate('/list', { state: { created: true } })}>Save item</button>
+        <button onClick={() => navigate(-1)}>Go back</button>
+        <button onClick={() => navigate(1)}>Go forward</button>
+      </>;
+    }
+    sessionStorage.clear();
+    render(<MemoryRouter initialEntries={['/form']}><TourProvider tours={[gatedTour]}>
+      <ControlsForGatedTour /><Location /><TourOverlay />
+    </TourProvider></MemoryRouter>);
+    // A real creation without the guide, then the guide started from the form.
+    fireEvent.click(screen.getByText('Save item'));
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/list'));
+    fireEvent.click(screen.getByText('Go back'));
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/form'));
+    fireEvent.click(screen.getByText('Start gated tour'));
+    await screen.findByRole('dialog', { name: 'Create item' });
+
+    // Returning to the entry of that creation is not a new submit.
+    fireEvent.click(screen.getByText('Go forward'));
+    expect(await screen.findByText('Gated paused')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Item created' })).not.toBeInTheDocument();
+    sessionStorage.clear();
+    localStorage.clear();
+  });
 });
 
 describe('Revealed UI', () => {

@@ -1,3 +1,4 @@
+import { CA_CREATED, submitStateField, type CaCreatedState } from '@/lib/submit-redirect-state';
 import { displayedTextMatches, inputValueMatches, noInvalidFieldsIn } from '../conditions';
 import type { TourData, TourDefinition } from '../types';
 import { ISSUANCE_TOUR_ID } from './issue-certificate';
@@ -158,16 +159,10 @@ export const createCaTour: TourDefinition = {
       placement: 'top',
       // Only the redirect after a successful creation counts, not opening the list from the sidebar.
       advanceOnRoute: CA_LIST,
-      advanceOnRouteState: 'caCreated',
+      advanceOnRouteState: CA_CREATED,
       capture: {
-        caName: state => {
-          const name = (state as { createdCaName?: unknown } | null)?.createdCaName;
-          return typeof name === 'string' ? name : undefined;
-        },
-        caId: state => {
-          const id = (state as { createdCaId?: unknown } | null)?.createdCaId;
-          return typeof id === 'string' ? id : undefined;
-        },
+        caName: submitStateField<CaCreatedState>('createdCaName'),
+        caId: submitStateField<CaCreatedState>('createdCaId'),
       },
       pendingHint: 'The guide continues once the CA is created.',
       title: 'Create the CA',
