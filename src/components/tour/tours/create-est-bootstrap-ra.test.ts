@@ -30,6 +30,13 @@ describe('EST bootstrap RA tour', () => {
     expect(step('bootstrap-client-auth').isComplete?.({})).toBe(true);
   });
 
+  it('does not guide creation on the edit form or return to an already submitted form', () => {
+    const matches = step('bootstrap-identity').matchesSearch!;
+    expect(matches(new URLSearchParams(), {})).toBe(true);
+    expect(matches(new URLSearchParams('raId=existing'), {})).toBe(false);
+    expect(step('bootstrap-done').disableBack).toBe(true);
+  });
+
   it('waits for the successful return to the RA list and permits fixing form errors', () => {
     expect(step('bootstrap-submit')).toMatchObject({ advanceOnRoute: '/registration-authorities', advanceOnRouteState: 'raCreated', allowPageInteraction: true });
   });

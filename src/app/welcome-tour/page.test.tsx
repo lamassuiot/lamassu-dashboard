@@ -33,6 +33,19 @@ describe('Welcome Tour page', () => {
     expect(screen.getByTestId('location')).toHaveTextContent('/registration-authorities');
   });
 
+  it('omits unavailable tours and sections with no available tours', () => {
+    render(
+      <MemoryRouter>
+        <TourProvider tours={TOURS.filter(tour => tour.id === 'home')}>
+          <WelcomeTourPage />
+        </TourProvider>
+      </MemoryRouter>,
+    );
+    expect(screen.getByText('Dashboard overview')).toBeInTheDocument();
+    expect(screen.queryByText('Registration Authorities')).not.toBeInTheDocument();
+    expect(screen.queryByText('Create a CA and issue a certificate')).not.toBeInTheDocument();
+  });
+
   it('marks the tours that were already completed', () => {
     localStorage.setItem('lamassu-tour-completed:home', 'true');
     render(

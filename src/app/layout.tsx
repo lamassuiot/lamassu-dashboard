@@ -345,6 +345,15 @@ const MainLayoutContent = ({ children, isWizardMode, globalCapabilities, matched
     return hasCapability(globalCapabilities, item.uiAuthzCapabilities);
   }, [globalCapabilities]);
 
+  // A tour must not send the user to a page that immediately redirects them home.
+  const availableTours = useMemo(() => {
+    const items = navGroups.flatMap(group => group.items);
+    return TOURS.filter(tour => tour.steps.every(step => {
+      const item = step.route && findNavItemForPath(items, step.route);
+      return !item || isNavItemVisible(item);
+    }));
+  }, [navGroups, isNavItemVisible]);
+
   // Redirect to home if the current route requires a capability the user lacks
   useEffect(() => {
     if (globalCapabilities === null) return;
@@ -417,7 +426,7 @@ const MainLayoutContent = ({ children, isWizardMode, globalCapabilities, matched
   };
 
   return (
-    <TourProvider tours={TOURS}>
+    <TourProvider tours={availableTours}>
     <TooltipProvider>
     <SidebarProvider defaultOpen>
       <DashboardTerminal>{terminalTrigger => (
@@ -844,7 +853,7 @@ const MainLayoutContent = ({ children, isWizardMode, globalCapabilities, matched
       <SystemInfoDialog isOpen={isSystemInfoOpen} onOpenChange={setIsSystemInfoOpen} versionInfo={VERSION_INFO} />
     </SidebarProvider>
     </TooltipProvider>
-    <TourOverlay />
+    {!isWizardMode && <TourOverlay />}
     </TourProvider>
   );
 };

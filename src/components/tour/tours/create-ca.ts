@@ -8,8 +8,14 @@ const SECTION_PADDING = 12;
 
 const CA_LIST = '/certificate-authorities';
 const CA_METHODS = '/certificate-authorities/new';
-const CA_GENERATE = '/certificate-authorities/new/generate';
+const CA_GENERATE = { route: '/certificate-authorities/new/generate', resumeAt: 'crypto-engine' };
 const CA_ISSUE = '/certificate-authorities/issue-certificate';
+const ISSUE_FORM = {
+  route: CA_ISSUE,
+  resumeAt: 'issue-method',
+  matchesSearch: (search: URLSearchParams, data: TourData) =>
+    !!data.caId && search.get('caId') === data.caId && !search.get('prefill_cn'),
+};
 
 const ENGINE = '[data-tour="ca-engine"]';
 const KEY_SPEC = '[data-tour="ca-key-spec"]';
@@ -28,7 +34,7 @@ const CERT_ISSUED = '[data-tour="cert-issued"]';
 /** Quotes a value for a CSS attribute selector. */
 const cssString = (value: string) => `"${value.replace(/["\\]/g, '\\$&')}"`;
 
-/** Name the user gave to the CA, captured when leaving the name step. */
+/** Name the user gave to the CA, captured after successful submission. */
 const caNameOf = (data: TourData) => data.caName || 'your new CA';
 
 /** Actions menu button of the new CA in the CA table, by ID: several CAs can share a name. */
@@ -68,7 +74,7 @@ export const createCaTour: TourDefinition = {
     },
     {
       id: 'crypto-engine',
-      route: CA_GENERATE,
+      ...CA_GENERATE,
       target: ENGINE,
       spotlightPadding: SECTION_PADDING,
       placement: 'bottom',
@@ -80,7 +86,7 @@ export const createCaTour: TourDefinition = {
     },
     {
       id: 'key-spec',
-      route: CA_GENERATE,
+      ...CA_GENERATE,
       target: KEY_SPEC,
       spotlightPadding: SECTION_PADDING,
       placement: 'bottom',
@@ -95,7 +101,7 @@ export const createCaTour: TourDefinition = {
     },
     {
       id: 'ca-type',
-      route: CA_GENERATE,
+      ...CA_GENERATE,
       target: CA_TYPE,
       spotlightPadding: SECTION_PADDING,
       placement: 'left',
@@ -107,20 +113,19 @@ export const createCaTour: TourDefinition = {
     },
     {
       id: 'ca-name',
-      route: CA_GENERATE,
+      ...CA_GENERATE,
       target: CA_NAME,
       spotlightPadding: SECTION_PADDING,
       placement: 'bottom',
       interactive: true,
       isComplete: inputValueMatches('#caName', value => value.trim().length > 0),
       pendingHint: 'Type a name for the CA to continue.',
-      capture: { caName: () => document.querySelector<HTMLInputElement>('#caName')?.value.trim() },
       title: 'Name the CA',
       content: 'The name becomes the Common Name (CN) of the CA certificate. Choose one that tells its purpose, for example "Factory Devices Issuing CA".',
     },
     {
       id: 'subject',
-      route: CA_GENERATE,
+      ...CA_GENERATE,
       target: SUBJECT,
       spotlightPadding: SECTION_PADDING,
       placement: 'left',
@@ -132,7 +137,7 @@ export const createCaTour: TourDefinition = {
     },
     {
       id: 'ca-certificate-profile',
-      route: CA_GENERATE,
+      ...CA_GENERATE,
       target: CA_PROFILE,
       spotlightPadding: SECTION_PADDING,
       placement: 'left',
@@ -144,7 +149,7 @@ export const createCaTour: TourDefinition = {
     },
     {
       id: 'expiration',
-      route: CA_GENERATE,
+      ...CA_GENERATE,
       target: EXPIRATION,
       spotlightPadding: SECTION_PADDING,
       placement: 'left',
@@ -159,7 +164,7 @@ export const createCaTour: TourDefinition = {
     },
     {
       id: 'issuance-profile',
-      route: CA_GENERATE,
+      ...CA_GENERATE,
       target: ISSUANCE_PROFILE,
       spotlightPadding: SECTION_PADDING,
       placement: 'left',
@@ -171,7 +176,8 @@ export const createCaTour: TourDefinition = {
     },
     {
       id: 'submit',
-      route: CA_GENERATE,
+      allowPageInteraction: true,
+      ...CA_GENERATE,
       target: '[data-tour="ca-submit"]',
       spotlightPadding: SECTION_PADDING,
       tooltipAnchor: '[data-tour="ca-submit"] button[type="submit"]',
@@ -180,6 +186,10 @@ export const createCaTour: TourDefinition = {
       advanceOnRoute: CA_LIST,
       advanceOnRouteState: 'caCreated',
       capture: {
+        caName: state => {
+          const name = (state as { createdCaName?: unknown } | null)?.createdCaName;
+          return typeof name === 'string' ? name : undefined;
+        },
         caId: state => {
           const id = (state as { createdCaId?: unknown } | null)?.createdCaId;
           return typeof id === 'string' ? id : undefined;
@@ -191,6 +201,7 @@ export const createCaTour: TourDefinition = {
     },
     {
       id: 'ca-created',
+      disableBack: true,
       route: CA_LIST,
       target: data => actionsButtonOf(data),
       // Below the CA's row, centered on it: clear of the actions menu (right-aligned) and of the success toast.
@@ -203,7 +214,7 @@ export const createCaTour: TourDefinition = {
     },
     {
       id: 'issue-method',
-      route: CA_ISSUE,
+      ...ISSUE_FORM,
       target: '[data-method-option="generate"]',
       placement: 'bottom',
       advanceOnClick: true,
@@ -212,7 +223,8 @@ export const createCaTour: TourDefinition = {
     },
     {
       id: 'cert-subject',
-      route: CA_ISSUE,
+      disableBack: true,
+      ...ISSUE_FORM,
       target: CERT_SUBJECT,
       spotlightPadding: SECTION_PADDING,
       placement: 'left',
@@ -224,7 +236,7 @@ export const createCaTour: TourDefinition = {
     },
     {
       id: 'cert-key',
-      route: CA_ISSUE,
+      ...ISSUE_FORM,
       target: CERT_KEY,
       spotlightPadding: SECTION_PADDING,
       placement: 'bottom',
@@ -234,7 +246,7 @@ export const createCaTour: TourDefinition = {
     },
     {
       id: 'cert-config',
-      route: CA_ISSUE,
+      ...ISSUE_FORM,
       target: CERT_CONFIG,
       spotlightPadding: SECTION_PADDING,
       placement: 'left',
@@ -246,7 +258,8 @@ export const createCaTour: TourDefinition = {
     },
     {
       id: 'cert-submit',
-      route: CA_ISSUE,
+      allowPageInteraction: true,
+      ...ISSUE_FORM,
       target: CERT_SUBMIT,
       spotlightPadding: SECTION_PADDING,
       tooltipAnchor: `${CERT_SUBMIT} button`,
@@ -259,7 +272,9 @@ export const createCaTour: TourDefinition = {
     },
     {
       id: 'cert-issued',
-      route: CA_ISSUE,
+      disableBack: true,
+      ...ISSUE_FORM,
+      resumeAt: false,
       target: CERT_ISSUED,
       spotlightPadding: SECTION_PADDING,
       placement: 'top',

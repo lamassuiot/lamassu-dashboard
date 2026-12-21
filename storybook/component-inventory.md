@@ -112,6 +112,8 @@ Tours live in `src/components/tour/`. `TourProvider` and `TourOverlay` are mount
 - Define a tour as a `TourDefinition` in `src/components/tour/tours/` and add it to `TOURS` in `tours/index.ts`. List it in a module of `src/app/welcome-tour/page.tsx` so users can launch it.
 - Mark the elements a step points at with `data-tour="<name>"` and target them with `[data-tour="<name>"]`. Prefer these markers to class names or text, which change.
 - A step with `route` belongs to that page: Next and Back navigate there, and on any other page the tour shows a paused notice whose Resume returns to the step's last URL, query string included.
+- The layout offers only tours whose routes are visible to the user. Use `matchesSearch` to distinguish records on a shared route. It also checks the destination before a route-based advance.
+- For forms that lose their values on unmount, set `resumeAt` to the first step ID of the form. Use `false` for results available only in the current page. Set `disableBack` if the previous step is no longer available.
 - Steps that wait for the user: `advanceOnClick` (a button that navigates), `advanceOnRoute` plus `advanceOnRouteState` (the redirect after a successful submit, flagged in the navigation state), `advanceWhen` (a result appears on the page) and `isComplete` (Next stays disabled). Build checks with `src/components/tour/conditions.ts`.
 - `capture` remembers values for later steps (e.g. the new CA's name or ID); on a step that advances by route it reads the navigation state of the new page.
 - `spotlightPadding` adds room around large sections; buttons are spotlighted exactly. `tooltipAnchor` centers the tooltip on part of the target.

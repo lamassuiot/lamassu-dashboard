@@ -12,6 +12,12 @@ export interface TourStep {
   content: TourValue<string>;
   /** Pathname the step belongs to. Next/Previous navigate there; elsewhere the tour is shown as paused. */
   route?: string;
+  /** Distinguish records and create/edit modes sharing the same pathname. */
+  matchesSearch?: (search: URLSearchParams, data: TourData) => boolean;
+  /** After the page unmounts, return to this step of a fresh form. False for transient results. */
+  resumeAt?: string | false;
+  /** The previous step is no longer available, e.g. after submitting a form. */
+  disableBack?: boolean;
   /** CSS selector of the element to spotlight. Without it the step is shown centered. */
   target?: TourValue<string>;
   placement?: TourPlacement;

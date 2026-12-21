@@ -23,6 +23,7 @@ const EMPTY_DATA: TourData = {};
 export type TourStatus = 'active' | 'navigating' | 'paused';
 
 interface TourContextValue {
+  availableTours: ReadonlyMap<string, TourDefinition>;
   tour: TourDefinition | null;
   step: TourStep | null;
   stepIndex: number;
@@ -58,6 +59,14 @@ function readActiveTour(): ActiveTour | null {
   return null;
 }
 
+/** Form values live only in the page. A new mount must start at the corresponding form entry. */
+function restorableTour(active: ActiveTour | null, tour: TourDefinition | null, step: TourStep | null) {
+  if (!active || !tour || !step || step.resumeAt === false) return null;
+  if (!step.resumeAt) return active;
+  const stepIndex = tour.steps.findIndex(candidate => candidate.id === step.resumeAt);
+  return stepIndex < 0 || stepIndex === active.stepIndex ? active : { ...active, stepIndex };
+}
+
 function writeActiveTour(active: ActiveTour | null) {
   try {
     if (active) sessionStorage.setItem(ACTIVE_TOUR_KEY, JSON.stringify(active));
@@ -67,19 +76,24 @@ function writeActiveTour(active: ActiveTour | null) {
   }
 }
 
-export function hasCompletedTour(tourId: string): boolean {
+function tourOutcome(tourId: string) {
   try {
-    return localStorage.getItem(COMPLETED_TOUR_KEY_PREFIX + tourId) === 'true';
+    return localStorage.getItem(COMPLETED_TOUR_KEY_PREFIX + tourId);
   } catch {
-    return false;
+    return null;
   }
 }
 
-function markTourCompleted(tourId: string) {
+export function hasCompletedTour(tourId: string): boolean {
+  return tourOutcome(tourId) === 'true';
+}
+
+function rememberTour(tourId: string, completed: boolean) {
+  if (!completed && hasCompletedTour(tourId)) return;
   try {
-    localStorage.setItem(COMPLETED_TOUR_KEY_PREFIX + tourId, 'true');
+    localStorage.setItem(COMPLETED_TOUR_KEY_PREFIX + tourId, completed ? 'true' : 'skipped');
   } catch {
-    // Without storage the tour may auto-start again; harmless.
+    // Auto-start still runs at most once while the page is mounted.
   }
 }
 
@@ -105,14 +119,14 @@ export function TourProvider({ tours, children }: Readonly<TourProviderProps>) {
   const step = tour?.steps[active!.stepIndex] ?? null;
 
   useEffect(() => {
-    writeActiveTour(step ? active : null);
-  }, [active, step]);
+    writeActiveTour(restorableTour(active, tour, step));
+  }, [active, tour, step]);
 
   const goTo = useCallback((tourId: string, stepIndex: number, navigate: boolean, data: TourData) => {
     const definition = toursById.get(tourId);
     if (!definition) return;
     if (stepIndex >= definition.steps.length) {
-      markTourCompleted(tourId);
+      rememberTour(tourId, true);
       setActive(null);
       return;
     }
@@ -144,12 +158,12 @@ export function TourProvider({ tours, children }: Readonly<TourProviderProps>) {
 
   const back = useCallback(() => {
     const current = activeRef.current;
-    if (current && current.stepIndex > 0) goTo(current.tourId, current.stepIndex - 1, true, current.data);
-  }, [goTo]);
+    if (current && current.stepIndex > 0 && !step?.disableBack) goTo(current.tourId, current.stepIndex - 1, true, current.data);
+  }, [goTo, step]);
 
   const end = useCallback(() => {
     const current = activeRef.current;
-    if (current) markTourCompleted(current.tourId);
+    if (current) rememberTour(current.tourId, false);
     setActive(null);
   }, []);
 
@@ -159,15 +173,20 @@ export function TourProvider({ tours, children }: Readonly<TourProviderProps>) {
     if (target) router.push(target);
   }, [router, step]);
 
-  // Steps such as "submit the form" finish when the app redirects to a given page.
-  useEffect(() => {
-    if (active && step?.advanceOnRoute && isSamePath(pathname, step.advanceOnRoute) &&
-      (!step.advanceOnRouteState || navigationState?.[step.advanceOnRouteState] === true)) {
-      goTo(active.tourId, active.stepIndex + 1, false, captureFrom(active, navigationState));
-    }
-  }, [active, step, pathname, navigationState, goTo, captureFrom]);
+  const matchesSearch = (candidate?: TourStep) =>
+    !candidate?.matchesSearch || candidate.matchesSearch(new URLSearchParams(search), active?.data ?? EMPTY_DATA);
+  const offRoute = !!step?.route && (!isSamePath(pathname, step.route) || !matchesSearch(step));
+  const reachedDestination = !!active && !!step?.advanceOnRoute && isSamePath(pathname, step.advanceOnRoute) &&
+    (!step.advanceOnRouteState || navigationState?.[step.advanceOnRouteState] === true) &&
+    matchesSearch(tour?.steps[active.stepIndex + 1]);
 
-  const offRoute = !!step?.route && !isSamePath(pathname, step.route);
+  useEffect(() => {
+    if (active && reachedDestination) {
+      goTo(active.tourId, active.stepIndex + 1, false, captureFrom(active, navigationState));
+    } else if (offRoute) {
+      setActive(restorableTour(active, tour, step));
+    }
+  }, [active, tour, step, reachedDestination, offRoute, navigationState, goTo, captureFrom]);
 
   // Pages such as certificate issuance need their query string (`?caId=`), so Resume returns to the full URL.
   const url = pathname + search;
@@ -189,6 +208,7 @@ export function TourProvider({ tours, children }: Readonly<TourProviderProps>) {
   if (offRoute) status = isPaused ? 'paused' : 'navigating';
 
   const value = useMemo<TourContextValue>(() => ({
+    availableTours: toursById,
     tour,
     step,
     stepIndex: active?.stepIndex ?? 0,
@@ -199,7 +219,7 @@ export function TourProvider({ tours, children }: Readonly<TourProviderProps>) {
     back,
     end,
     resume,
-  }), [tour, step, active, status, start, advanceFrom, back, end, resume]);
+  }), [toursById, tour, step, active, status, start, advanceFrom, back, end, resume]);
 
   return <TourContext.Provider value={value}>{children}</TourContext.Provider>;
 }
@@ -213,11 +233,12 @@ export function useTour(): TourContextValue {
 /** Starts `tourId` once per browser, after a short delay, unless it was already finished or another tour runs. */
 export function useAutoStartTour(tourId: string, enabled: boolean, delayMs = 1500) {
   const { tour, start } = useTour();
-  const isTourRunning = !!tour;
+  const seen = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!enabled || isTourRunning || hasCompletedTour(tourId)) return;
+    if (tour?.id === tourId) seen.current = tourId;
+    if (!enabled || tour || seen.current === tourId || tourOutcome(tourId)) return;
     const timer = setTimeout(() => start(tourId), delayMs);
     return () => clearTimeout(timer);
-  }, [enabled, isTourRunning, tourId, start, delayMs]);
+  }, [enabled, tour, tourId, start, delayMs]);
 }

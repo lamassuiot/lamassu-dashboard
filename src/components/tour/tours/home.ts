@@ -1,9 +1,10 @@
-import type { TourDefinition } from '../types';
+import type { TourDefinition, TourPlacement } from '../types';
 
 export const HOME_TOUR_ID = 'home';
 
-/** Breathing room around dashboard cards; buttons are spotlighted exactly. */
-const SECTION_PADDING = 12;
+function dashboardSection(id: string, placement: TourPlacement) {
+  return { id, route: '/', target: `[data-tour="${id}"]`, spotlightPadding: 12, placement };
+}
 
 export const homeTour: TourDefinition = {
   id: HOME_TOUR_ID,
@@ -24,38 +25,22 @@ export const homeTour: TourDefinition = {
       content: 'Refreshes all dashboard data with the latest information from your PKI infrastructure.',
     },
     {
-      id: 'ca-timeline',
-      route: '/',
-      target: '[data-tour="ca-timeline"]',
-      spotlightPadding: SECTION_PADDING,
-      placement: 'bottom',
+      ...dashboardSection('ca-timeline', 'bottom'),
       title: 'CA Expiry Timeline',
       content: 'Shows when your Certification Authorities expire, so you can plan renewals and keep the PKI running. It is color-coded by crypto engine.',
     },
     {
-      id: 'device-chart',
-      route: '/',
-      target: '[data-tour="device-chart"]',
-      spotlightPadding: SECTION_PADDING,
-      placement: 'left',
+      ...dashboardSection('device-chart', 'left'),
       title: 'Device Status Overview',
       content: 'Status distribution of your managed devices: active, expiring soon, needing renewal, and other conditions.',
     },
     {
-      id: 'summary-stats',
-      route: '/',
-      target: '[data-tour="summary-stats"]',
-      spotlightPadding: SECTION_PADDING,
-      placement: 'top',
+      ...dashboardSection('summary-stats', 'top'),
       title: 'Summary Statistics',
-      content: 'Key metrics of your PKI: certificates, Certification Authorities, Registration Authorities and devices. Click any metric to open its detailed view.',
+      content: 'Key metrics of your PKI: certificates, Certification Authorities, Registration Authorities and devices. After the tour, click a metric to open its detailed view.',
     },
     {
-      id: 'navigation',
-      route: '/',
-      target: '[data-tour="navigation"]',
-      spotlightPadding: SECTION_PADDING,
-      placement: 'right',
+      ...dashboardSection('navigation', 'right'),
       title: 'Navigation Menu',
       content: 'Use the menu to manage CAs, certificates, devices, and the rest of your PKI.',
     },

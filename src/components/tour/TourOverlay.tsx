@@ -180,8 +180,13 @@ export function placeTooltip(
     const pos = place(placement);
     if (fits(pos)) return pos;
   }
-  const fallback = place(preferred);
-  return { top: clampTop(fallback.top), left: clampLeft(fallback.left) };
+  // On narrow screens a clamped side placement can cover the entire control.
+  // Leave the middle of the target free by using the edge with more room.
+  const above = target.top > viewport.height - target.top - target.height;
+  return {
+    top: above ? VIEWPORT_MARGIN : clampTop(viewport.height - tooltip.height - VIEWPORT_MARGIN),
+    left: clampLeft(place('bottom').left),
+  };
 }
 
 const BACKDROP_COLOR = 'rgb(0 0 0 / 0.7)';
@@ -306,13 +311,25 @@ function TourStepView({ step, stepIndex, stepCount }: Readonly<{ step: TourStep;
     const element = tooltipRef.current;
     if (!element) return;
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Tab' && !interactive && !step.allowPageInteraction) {
+        const buttons = element.querySelectorAll<HTMLButtonElement>('button:not(:disabled)');
+        const first = buttons[0];
+        const last = buttons[buttons.length - 1];
+        if (event.shiftKey && (event.target === element || event.target === first)) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && event.target === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
       if (event.key !== 'Escape') return;
       event.stopPropagation();
       end();
     };
     element.addEventListener('keydown', onKeyDown);
     return () => element.removeEventListener('keydown', onKeyDown);
-  }, [end]);
+  }, [end, interactive, step.allowPageInteraction]);
 
   const position = placeTooltip(box, tooltipSize, step.placement ?? 'bottom', viewport, anchorBox ?? box);
   const isLast = stepIndex === stepCount - 1;
@@ -330,8 +347,8 @@ function TourStepView({ step, stepIndex, stepCount }: Readonly<{ step: TourStep;
         aria-describedby={contentId}
         tabIndex={-1}
         data-tour-tooltip
-        className="fixed z-[45] w-[360px] max-w-[calc(100vw-24px)] space-y-3 overflow-hidden rounded-xl border bg-card p-4 text-card-foreground shadow-xl outline-none transition-[top,left] duration-200 ease-out"
-        style={{ top: position.top, left: position.left }}
+        className="fixed z-[45] w-[360px] max-w-[calc(100vw-24px)] max-h-[calc(100dvh-24px)] space-y-3 overflow-y-auto rounded-xl border bg-card p-4 text-card-foreground shadow-xl outline-none transition-[top,left] duration-200 ease-out"
+        style={{ top: position.top, left: position.left, maxHeight: target && interactive ? '40dvh' : undefined }}
       >
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-0.5">
@@ -353,7 +370,7 @@ function TourStepView({ step, stepIndex, stepCount }: Readonly<{ step: TourStep;
         </div>
         <div className="flex items-center justify-between gap-2">
           <div className="flex gap-1">
-            <Button variant="ghost" size="sm" onClick={back} disabled={stepIndex === 0}>
+            <Button variant="ghost" size="sm" onClick={back} disabled={stepIndex === 0 || step.disableBack}>
               <ChevronLeft /> Back
             </Button>
             {!isLast && (

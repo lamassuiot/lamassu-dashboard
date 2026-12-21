@@ -405,7 +405,7 @@ export default function CreateCaGeneratePage() {
 
       sileo.success({ title: "Certification Authority Creation Successful", description: `Certification Authority "${caName}" has been created.` });
       // The guided CA setup continues on the list with the new CA, found by its ID: names are not unique.
-      navigate('/certificate-authorities', { state: { caCreated: true, createdCaId: createdCa.id } });
+      navigate('/certificate-authorities', { state: { caCreated: true, createdCaId: createdCa.id, createdCaName: caName.trim() } });
 
     } catch (error: any) {
       console.error("CA Creation API Error:", error);

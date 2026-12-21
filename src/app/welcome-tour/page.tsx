@@ -44,7 +44,11 @@ const TOUR_MODULES: TourModule[] = [
 ];
 
 export default function WelcomeTourPage() {
-  const { start } = useTour();
+  const { availableTours, start } = useTour();
+  const modules = TOUR_MODULES.map(module => ({
+    ...module,
+    tours: module.tours.filter(tour => availableTours.has(tour.id)),
+  })).filter(module => module.tours.length > 0);
   const router = useRouter();
 
   return (
@@ -64,7 +68,7 @@ export default function WelcomeTourPage() {
         </div>
 
         <div className="space-y-8 pt-8">
-          {TOUR_MODULES.map(module => (
+          {modules.map(module => (
             <section key={module.id} aria-labelledby={`welcome-tour-${module.id}`} className="space-y-3">
               <div>
                 <h2 id={`welcome-tour-${module.id}`} className="font-semibold">{module.label}</h2>

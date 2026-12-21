@@ -158,8 +158,20 @@ describe('TourProvider', () => {
     fireEvent.click(screen.getByText('Start flow'));
     const dialog = await screen.findByRole('dialog', { name: 'Intro step' });
     await waitFor(() => expect(dialog).toHaveFocus());
+    fireEvent.keyDown(dialog, { key: 'Tab', shiftKey: true });
+    expect(nextButton()).toHaveFocus();
+    fireEvent.keyDown(nextButton(), { key: 'Tab' });
+    expect(screen.getByRole('button', { name: 'Close tour' })).toHaveFocus();
     fireEvent.keyDown(dialog, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(hasCompletedTour('flow')).toBe(false);
+  });
+
+  it('keeps the completion badge when a repeat visit is skipped', async () => {
+    localStorage.setItem('lamassu-tour-completed:flow', 'true');
+    renderTour();
+    fireEvent.click(screen.getByText('Start flow'));
+    fireEvent.click(await screen.findByText('Skip tour'));
     expect(hasCompletedTour('flow')).toBe(true);
   });
 
@@ -179,6 +191,7 @@ describe('TourProvider', () => {
     await screen.findByRole('dialog', { name: 'Intro step' });
     fireEvent.click(screen.getByRole('button', { name: 'Skip tour' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(hasCompletedTour('flow')).toBe(false);
     first.unmount();
 
     renderTour('/a', <AutoStart />);
@@ -279,6 +292,12 @@ describe('placeTooltip', () => {
   it('slides along the edge instead of flipping when only the cross axis overflows', () => {
     const target = { top: 100, left: 900, width: 80, height: 40 };
     expect(placeTooltip(target, tooltip, 'bottom', viewport)).toEqual({ top: 152, left: 688 });
+  });
+
+  it('keeps a centered control clickable when the tooltip cannot fit on any side', () => {
+    const target = { top: 100, left: 20, width: 335, height: 100 };
+    const position = placeTooltip(target, { width: 351, height: 120 }, 'left', { width: 375, height: 300 });
+    expect(position.top).toBeGreaterThan(target.top + target.height / 2);
   });
 
   it('keeps the distance from the target but centers on the anchor', () => {
