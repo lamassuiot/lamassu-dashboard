@@ -14,6 +14,8 @@ interface ActiveTour {
   tourId: string;
   stepIndex: number;
   data: TourData;
+  /** Last URL (with its query string) seen on the step's page, so Resume returns to the same record. */
+  resumeTo?: string;
 }
 
 const EMPTY_DATA: TourData = {};
@@ -47,7 +49,8 @@ function readActiveTour(): ActiveTour | null {
     const parsed = JSON.parse(sessionStorage.getItem(ACTIVE_TOUR_KEY) ?? 'null');
     if (typeof parsed?.tourId === 'string' && Number.isInteger(parsed?.stepIndex)) {
       const data = parsed.data && typeof parsed.data === 'object' ? parsed.data : EMPTY_DATA;
-      return { tourId: parsed.tourId, stepIndex: parsed.stepIndex, data };
+      const resumeTo = typeof parsed.resumeTo === 'string' ? parsed.resumeTo : undefined;
+      return { tourId: parsed.tourId, stepIndex: parsed.stepIndex, data, resumeTo };
     }
   } catch {
     // Unavailable or corrupt storage: start without an active tour.
@@ -87,9 +90,11 @@ interface TourProviderProps {
 
 export function TourProvider({ tours, children }: Readonly<TourProviderProps>) {
   const router = useRouter();
-  const { pathname, state: navigationState } = useLocation();
+  const { pathname, search, state: navigationState } = useLocation();
   const pathnameRef = useRef(pathname);
   pathnameRef.current = pathname;
+  const navigationStateRef = useRef<unknown>(navigationState);
+  navigationStateRef.current = navigationState;
 
   const toursById = useMemo(() => new Map(tours.map(t => [t.id, t])), [tours]);
   const [active, setActive] = useState<ActiveTour | null>(readActiveTour);
@@ -119,13 +124,13 @@ export function TourProvider({ tours, children }: Readonly<TourProviderProps>) {
 
   const start = useCallback((tourId: string) => goTo(tourId, 0, true, EMPTY_DATA), [goTo]);
 
-  /** Moving forward records what the step captures from the page, while it is still rendered. */
-  const captureFrom = useCallback((current: ActiveTour): TourData => {
+  /** Moving forward records what the step captures from the page and the navigation state. */
+  const captureFrom = useCallback((current: ActiveTour, state: unknown): TourData => {
     const capture = toursById.get(current.tourId)?.steps[current.stepIndex]?.capture;
     if (!capture) return current.data;
     const captured: Record<string, string> = { ...current.data };
     for (const [key, read] of Object.entries(capture)) {
-      const value = read();
+      const value = read(state);
       if (value !== undefined) captured[key] = value;
     }
     return captured;
@@ -134,7 +139,7 @@ export function TourProvider({ tours, children }: Readonly<TourProviderProps>) {
   const advanceFrom = useCallback((stepIndex: number) => {
     const current = activeRef.current;
     if (!current || current.stepIndex !== stepIndex) return;
-    goTo(current.tourId, stepIndex + 1, true, captureFrom(current));
+    goTo(current.tourId, stepIndex + 1, true, captureFrom(current, navigationStateRef.current));
   }, [goTo, captureFrom]);
 
   const back = useCallback(() => {
@@ -149,18 +154,27 @@ export function TourProvider({ tours, children }: Readonly<TourProviderProps>) {
   }, []);
 
   const resume = useCallback(() => {
-    if (step?.route) router.push(step.route);
+    const current = activeRef.current;
+    const target = current?.resumeTo ?? step?.route;
+    if (target) router.push(target);
   }, [router, step]);
 
   // Steps such as "submit the form" finish when the app redirects to a given page.
   useEffect(() => {
     if (active && step?.advanceOnRoute && isSamePath(pathname, step.advanceOnRoute) &&
       (!step.advanceOnRouteState || navigationState?.[step.advanceOnRouteState] === true)) {
-      goTo(active.tourId, active.stepIndex + 1, false, active.data);
+      goTo(active.tourId, active.stepIndex + 1, false, captureFrom(active, navigationState));
     }
-  }, [active, step, pathname, navigationState, goTo]);
+  }, [active, step, pathname, navigationState, goTo, captureFrom]);
 
   const offRoute = !!step?.route && !isSamePath(pathname, step.route);
+
+  // Pages such as certificate issuance need their query string (`?caId=`), so Resume returns to the full URL.
+  const url = pathname + search;
+  useEffect(() => {
+    if (!active || !step?.route || offRoute || active.resumeTo === url) return;
+    setActive({ ...active, resumeTo: url });
+  }, [active, step, offRoute, url]);
   const [isPaused, setIsPaused] = useState(false);
   useEffect(() => {
     if (!offRoute) {

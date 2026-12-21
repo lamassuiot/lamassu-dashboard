@@ -9,7 +9,7 @@ import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { ConfigProvider } from '@/contexts/ConfigContext';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import Link from '@/components/shared/RouterLink';
 import { usePathname, useRouter } from '@/lib/router';
 import { getPrincipal } from '@/lib/authz-api';
@@ -290,6 +290,34 @@ const MainLayoutContent = ({ children, isWizardMode, globalCapabilities, matched
   const pathname = usePathname();
   const router = useRouter();
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  // With a mouse the profile menu opens on hover and closes shortly after the pointer leaves both the button
+  // and the menu; the delay lets the pointer cross the gap between them.
+  const profileMenuCloseTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const profileMenuTriggerRef = useRef<HTMLButtonElement>(null);
+  const cancelProfileMenuClose = () => clearTimeout(profileMenuCloseTimer.current);
+  const onProfileMenuPointerEnter = (event: React.PointerEvent) => {
+    if (event.pointerType !== 'mouse') return;
+    cancelProfileMenuClose();
+    setIsProfileMenuOpen(true);
+  };
+  const onProfileMenuPointerLeave = (event: React.PointerEvent) => {
+    if (event.pointerType !== 'mouse') return;
+    cancelProfileMenuClose();
+    profileMenuCloseTimer.current = setTimeout(() => setIsProfileMenuOpen(false), 250);
+  };
+  // The menu is already open from hovering, so a mouse click on the button keeps it open instead of toggling
+  // it closed. Radix skips its own toggle when the event is prevented; touch and keyboard keep the default.
+  const onProfileMenuPointerDown = (event: React.PointerEvent) => {
+    if (event.pointerType !== 'mouse' || event.button !== 0) return;
+    event.preventDefault();
+    cancelProfileMenuClose();
+    setIsProfileMenuOpen(true);
+  };
+  // The open menu treats a press on its own button as an outside click; the button handles it instead.
+  const onProfileMenuPointerDownOutside = (event: Event) => {
+    if (event.target instanceof Node && profileMenuTriggerRef.current?.contains(event.target)) event.preventDefault();
+  };
+  useEffect(() => () => clearTimeout(profileMenuCloseTimer.current), []);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isSystemInfoOpen, setIsSystemInfoOpen] = useState(false);
   const [avatarError, setAvatarError] = useState(false);
@@ -423,9 +451,10 @@ const MainLayoutContent = ({ children, isWizardMode, globalCapabilities, matched
           <div className="flex items-center gap-4">
             {!isWizardMode && terminalTrigger}
             <ThemeToggle />
-            <DropdownMenu open={isProfileMenuOpen} onOpenChange={setIsProfileMenuOpen}>
+            {/* Not modal: a modal menu disables pointer events on the page, which would end the hover. */}
+            <DropdownMenu open={isProfileMenuOpen} onOpenChange={setIsProfileMenuOpen} modal={false}>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" onPointerEnter={(event) => { if (event.pointerType === 'mouse') setIsProfileMenuOpen(true); }} className="flex items-center gap-2 p-1 h-auto text-header-foreground hover:bg-header/80 hover:text-header-foreground">
+                <Button ref={profileMenuTriggerRef} variant="ghost" onPointerEnter={onProfileMenuPointerEnter} onPointerLeave={onProfileMenuPointerLeave} onPointerDown={onProfileMenuPointerDown} className="flex items-center gap-2 p-1 h-auto text-header-foreground hover:bg-header/80 hover:text-header-foreground">
                   <span className='hidden sm:inline'>{user?.profile.name || user?.profile.email}</span>
                   {user?.profile.picture && !avatarError ? (
                     <Image
@@ -445,7 +474,7 @@ const MainLayoutContent = ({ children, isWizardMode, globalCapabilities, matched
                   )}
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-56" align="end">
+              <DropdownMenuContent className="w-56" align="end" onPointerEnter={onProfileMenuPointerEnter} onPointerLeave={onProfileMenuPointerLeave} onPointerDownOutside={onProfileMenuPointerDownOutside}>
                 <DropdownMenuLabel className="font-normal">
                   <div className="flex flex-col space-y-1">
                     <p className="text-sm font-medium leading-none">My Account</p>

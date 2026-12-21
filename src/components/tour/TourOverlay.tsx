@@ -295,10 +295,30 @@ function TourStepView({ step, stepIndex, stepCount }: Readonly<{ step: TourStep;
     return () => document.removeEventListener('click', onClick, true);
   }, [step.advanceOnClick, target, stepIndex, advanceFrom]);
 
+  // Keyboard and screen-reader users land on each new step. Steps where the user works on the page keep the
+  // focus where it is, so typing into the form is not interrupted.
+  useEffect(() => {
+    if (!interactive && !step.allowPageInteraction) tooltipRef.current?.focus({ preventScroll: true });
+  }, [step.id, interactive, step.allowPageInteraction]);
+
+  // Escape inside the tooltip closes the tour. Only there: on the page, Escape belongs to menus and selects.
+  useEffect(() => {
+    const element = tooltipRef.current;
+    if (!element) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.stopPropagation();
+      end();
+    };
+    element.addEventListener('keydown', onKeyDown);
+    return () => element.removeEventListener('keydown', onKeyDown);
+  }, [end]);
+
   const position = placeTooltip(box, tooltipSize, step.placement ?? 'bottom', viewport, anchorBox ?? box);
   const isLast = stepIndex === stepCount - 1;
   const showNext = !step.advanceOnClick && !step.advanceOnRoute && !step.advanceWhen;
   const titleId = `tour-step-${step.id}-title`;
+  const contentId = `tour-step-${step.id}-content`;
 
   return (
     <>
@@ -307,8 +327,10 @@ function TourStepView({ step, stepIndex, stepCount }: Readonly<{ step: TourStep;
         ref={tooltipRef}
         role="dialog"
         aria-labelledby={titleId}
+        aria-describedby={contentId}
+        tabIndex={-1}
         data-tour-tooltip
-        className="fixed z-[45] w-[360px] max-w-[calc(100vw-24px)] space-y-3 overflow-hidden rounded-xl border bg-card p-4 text-card-foreground shadow-xl transition-[top,left] duration-200 ease-out"
+        className="fixed z-[45] w-[360px] max-w-[calc(100vw-24px)] space-y-3 overflow-hidden rounded-xl border bg-card p-4 text-card-foreground shadow-xl outline-none transition-[top,left] duration-200 ease-out"
         style={{ top: position.top, left: position.left }}
       >
         <div className="flex items-start justify-between gap-3">
@@ -322,7 +344,7 @@ function TourStepView({ step, stepIndex, stepCount }: Readonly<{ step: TourStep;
             <X />
           </Button>
         </div>
-        <p className="text-sm text-muted-foreground">{content}</p>
+        <p id={contentId} className="text-sm text-muted-foreground">{content}</p>
         <div aria-live="polite">
           <StepHint step={step} isComplete={isComplete} />
         </div>
@@ -354,7 +376,7 @@ function PausedTourNotice() {
   return (
     <div
       role="status"
-      className="fixed bottom-4 right-4 z-[45] w-[320px] space-y-3 rounded-xl border bg-card p-4 text-card-foreground shadow-xl"
+      className="fixed bottom-4 right-4 z-[45] w-[320px] max-w-[calc(100vw-32px)] space-y-3 rounded-xl border bg-card p-4 text-card-foreground shadow-xl"
     >
       <div className="space-y-0.5">
         <p className="text-sm font-semibold">{tour?.title} paused</p>

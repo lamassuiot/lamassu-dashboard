@@ -41,8 +41,12 @@ export interface TourStep {
   isComplete?: (data: TourData) => boolean;
   /** Shown while `isComplete` is false, or while waiting for `advanceOnRoute`/`advanceWhen`. */
   pendingHint?: string;
-  /** Values read from the page when the user moves forward from this step, available to later steps. */
-  capture?: Readonly<Record<string, () => string | undefined>>;
+  /**
+   * Values read when the user moves forward from this step, available to later steps. They are read while the
+   * step's page is still rendered; on a step that advances by `advanceOnRoute`, after the redirect, with the
+   * new page's navigation state (e.g. the ID of the item the form created).
+   */
+  capture?: Readonly<Record<string, (navigationState: unknown) => string | undefined>>;
 }
 
 export interface TourDefinition {

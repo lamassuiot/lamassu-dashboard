@@ -29,7 +29,8 @@ const flowTour: TourDefinition = {
 };
 
 function Location() {
-  return <output data-testid="location">{useLocation().pathname}</output>;
+  const { pathname, search } = useLocation();
+  return <output data-testid="location">{pathname + search}</output>;
 }
 
 function Controls() {
@@ -48,6 +49,7 @@ function PageB() {
     <>
       <input id="name" aria-label="Name" />
       <button data-tour="submit" onClick={() => navigate('/c')}>Submit</button>
+      <button onClick={() => navigate('/b?record=42')}>Open record</button>
       <button onClick={() => navigate('/elsewhere')}>Wander off</button>
     </>
   );
@@ -134,6 +136,31 @@ describe('TourProvider', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Resume' }));
     expect(await screen.findByRole('dialog', { name: 'Value step' })).toBeInTheDocument();
     expect(screen.getByTestId('location')).toHaveTextContent('/b');
+  });
+
+  it('resumes at the last URL of the step page, query string included', async () => {
+    renderTour();
+    fireEvent.click(screen.getByText('Start flow'));
+    fireEvent.click(await screen.findByRole('button', { name: /next/i }));
+    fireEvent.click(await screen.findByText('Go'));
+    await screen.findByRole('dialog', { name: 'Value step' });
+    fireEvent.click(screen.getByText('Open record'));
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/b?record=42'));
+
+    fireEvent.click(screen.getByText('Wander off'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Resume' }));
+    expect(await screen.findByRole('dialog', { name: 'Value step' })).toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent('/b?record=42');
+  });
+
+  it('focuses the tooltip of a step to read and closes the tour on Escape', async () => {
+    renderTour();
+    fireEvent.click(screen.getByText('Start flow'));
+    const dialog = await screen.findByRole('dialog', { name: 'Intro step' });
+    await waitFor(() => expect(dialog).toHaveFocus());
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(hasCompletedTour('flow')).toBe(true);
   });
 
   it('restores the active step after a reload', async () => {
@@ -299,8 +326,11 @@ describe('route-gated tour steps', () => {
   it('only advances after navigation with the required success state', async () => {
     const gatedTour: TourDefinition = {
       id: 'gated', title: 'Gated', steps: [
-        { id: 'submit-gated', route: '/form', title: 'Create item', content: 'Submit.', advanceOnRoute: '/list', advanceOnRouteState: 'created' },
-        { id: 'created', route: '/list', title: 'Item created', content: 'Done.' },
+        {
+          id: 'submit-gated', route: '/form', title: 'Create item', content: 'Submit.', advanceOnRoute: '/list', advanceOnRouteState: 'created',
+          capture: { itemId: state => (state as { itemId?: string } | null)?.itemId },
+        },
+        { id: 'created', route: '/list', title: 'Item created', content: data => `Item ${data.itemId} is ready.` },
       ],
     };
     function ControlsForGatedTour() {
@@ -309,7 +339,7 @@ describe('route-gated tour steps', () => {
       return <>
         <button onClick={() => start('gated')}>Start gated tour</button>
         <button onClick={() => navigate('/list')}>Leave without saving</button>
-        <button onClick={() => navigate('/list', { state: { created: true } })}>Save item</button>
+        <button onClick={() => navigate('/list', { state: { created: true, itemId: 'item-7' } })}>Save item</button>
       </>;
     }
     sessionStorage.clear();
@@ -325,6 +355,8 @@ describe('route-gated tour steps', () => {
     await screen.findByRole('dialog', { name: 'Create item' });
     fireEvent.click(screen.getByText('Save item'));
     expect(await screen.findByRole('dialog', { name: 'Item created' })).toBeInTheDocument();
+    // The redirect's navigation state is captured for the next steps.
+    expect(screen.getByText('Item item-7 is ready.')).toBeInTheDocument();
     sessionStorage.clear();
   });
 });

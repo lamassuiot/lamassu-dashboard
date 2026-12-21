@@ -3,6 +3,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useNavigate } from 'react-router';
 import { useRouter, useSearchParams } from '@/lib/router';
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -46,6 +47,7 @@ const showInvalidParentError = (ca: CA) => sileo.error({
 
 export default function CreateCaGeneratePage() {
   const router = useRouter();
+  const navigate = useNavigate();
   // Set by "Create Sub-CA" actions to start as an intermediate CA under this parent.
   const preselectedParentCaId = useSearchParams().get('parentCaId');
   const hasAppliedPreselectedParent = useRef(false);
@@ -399,10 +401,11 @@ export default function CreateCaGeneratePage() {
     }
 
     try {
-      await createCa(payload);
+      const createdCa = await createCa(payload);
 
       sileo.success({ title: "Certification Authority Creation Successful", description: `Certification Authority "${caName}" has been created.` });
-      router.push('/certificate-authorities');
+      // The guided CA setup continues on the list with the new CA, found by its ID: names are not unique.
+      navigate('/certificate-authorities', { state: { caCreated: true, createdCaId: createdCa.id } });
 
     } catch (error: any) {
       console.error("CA Creation API Error:", error);

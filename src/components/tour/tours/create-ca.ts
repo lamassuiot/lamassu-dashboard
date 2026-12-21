@@ -31,8 +31,8 @@ const cssString = (value: string) => `"${value.replace(/["\\]/g, '\\$&')}"`;
 /** Name the user gave to the CA, captured when leaving the name step. */
 const caNameOf = (data: TourData) => data.caName || 'your new CA';
 
-/** Actions menu button of the new CA in the CA table. */
-const actionsButtonOf = (data: TourData) => `button[aria-label=${cssString(`Actions for ${data.caName ?? ''}`)}]`;
+/** Actions menu button of the new CA in the CA table, by ID: several CAs can share a name. */
+const actionsButtonOf = (data: TourData) => `button[data-ca-actions=${cssString(data.caId ?? '')}]`;
 
 /**
  * Walks through the real "New Key Pair" form and then issues a first certificate from the new CA.
@@ -176,7 +176,15 @@ export const createCaTour: TourDefinition = {
       spotlightPadding: SECTION_PADDING,
       tooltipAnchor: '[data-tour="ca-submit"] button[type="submit"]',
       placement: 'top',
+      // Only the redirect after a successful creation counts, not opening the list from the sidebar.
       advanceOnRoute: CA_LIST,
+      advanceOnRouteState: 'caCreated',
+      capture: {
+        caId: state => {
+          const id = (state as { createdCaId?: unknown } | null)?.createdCaId;
+          return typeof id === 'string' ? id : undefined;
+        },
+      },
       pendingHint: 'The guide continues once the CA is created.',
       title: 'Create the CA',
       content: 'Fix any issue listed above the button, then click Create Certification Authority. The key pair is generated in the selected engine and the CA certificate is issued.',
