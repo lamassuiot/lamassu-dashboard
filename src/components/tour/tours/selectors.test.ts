@@ -24,12 +24,17 @@ function runtimeSelectors(): string[] {
   return TOURS.flatMap(tour => tour.steps.flatMap(stepSelectors));
 }
 
-/** Selectors written as literals in the tour files, which also covers the page checks (`isComplete`, ...). */
-function literalSelectors(): string[] {
-  return Object.values(tourSources).flatMap(source => [
+/** Selectors written as literals in a tour file, which also covers the page checks (`isComplete`, `advanceWhen`, ...). */
+function literalSelectorsOf(source: string): string[] {
+  return [
     ...Array.from(source.matchAll(/\[data-tour="([\w-]+)"\]/g), match => match[0]),
     ...Array.from(source.matchAll(/['"`](#[A-Za-z][\w-]*)['"`]/g), match => match[1]),
-  ]);
+    ...Array.from(source.matchAll(/\[data-(?!tour\b)[\w-]+/g), match => match[0]),
+  ];
+}
+
+function literalSelectors(): string[] {
+  return Object.values(tourSources).flatMap(literalSelectorsOf);
 }
 
 const unique = (values: string[]) => [...new Set(values)].sort();
@@ -96,6 +101,18 @@ const placedSteps = TOURS.flatMap(tour => tour.steps
   .filter(step => step.route && stepSelectors(step).length)
   .map(step => ({ name: `${tour.id} › ${step.id}`, route: step.route!, selectors: stepSelectors(step) })));
 
+// The page checks name their selectors through constants, so they cannot be tied to one step. Each tour file is
+// checked against the pages of its own tour (named after the file); the helper files against the pages of all tours.
+const HELPER_FILES = ['./index.ts', './shared.ts'];
+const routesOf = (tourIds: string[]) =>
+  unique(TOURS.filter(tour => tourIds.includes(tour.id)).flatMap(tour => tour.steps.flatMap(step => (step.route ? [step.route] : []))));
+const tourFiles = Object.entries(tourSources)
+  .filter(([path]) => !path.endsWith('.test.ts'))
+  .map(([path, source]) => {
+    const tourIds = HELPER_FILES.includes(path) ? TOURS.map(tour => tour.id) : [path.replace(/^\.\/|\.ts$/g, '')];
+    return { file: path.slice(2), routes: routesOf(tourIds), selectors: literalSelectorsOf(source) };
+  });
+
 describe('tour selectors', () => {
   it('finds the markers, IDs and attributes the tours rely on', () => {
     expect(markers.length).toBeGreaterThan(20);
@@ -123,5 +140,14 @@ describe('tour selectors', () => {
     expect(markersOf(stepTargets).filter(marker => !onPage.marker(marker))).toEqual([]);
     expect(idsOf(stepTargets).filter(id => !onPage.id(id))).toEqual([]);
     expect(attributesOf(stepTargets).filter(attribute => !onPage.attribute(attribute))).toEqual([]);
+  });
+
+  it.each(tourFiles)('selectors of $file are rendered on the pages of its tour', ({ routes, selectors: literals }) => {
+    // A file that is neither a helper nor named after its tour would have no pages to check against.
+    expect(routes.length).toBeGreaterThan(0);
+    const onPages = renderedBy(unique(routes.flatMap(sourcesOfRoute)));
+    expect(markersOf(literals).filter(marker => !onPages.marker(marker))).toEqual([]);
+    expect(idsOf(literals).filter(id => !onPages.id(id))).toEqual([]);
+    expect(attributesOf(literals).filter(attribute => !onPages.attribute(attribute))).toEqual([]);
   });
 });
