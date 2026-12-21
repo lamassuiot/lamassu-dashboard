@@ -4,8 +4,9 @@ import { TOURS } from './index';
 
 // Tours find the real pages by `data-tour` markers, element IDs and a few data attributes. A renamed marker does
 // not break any page test, yet leaves its tour stuck on a step; this test keeps both sides in sync. It reads the
-// sources, so it cannot tell whether a render condition holds. Steps that wait for the page therefore read markers
-// the app sets itself (`data-selected`, `data-auth-mode`), not state that a UI library renders at runtime.
+// sources, so it cannot tell whether a render condition holds, nor which value an attribute bound to an expression
+// takes. Steps that wait for the page therefore read markers the app sets itself (`data-selected`,
+// `data-auth-mode`), not state that a UI library renders at runtime, and the components' tests check their values.
 
 const tourSources = import.meta.glob<string>('./*.ts', { query: '?raw', import: 'default', eager: true });
 /** App sources by path. The tour folder is left out: its step lists quote every marker. */
@@ -16,7 +17,6 @@ const appFiles: Record<string, string> = Object.fromEntries(
 const appSources = Object.values(appFiles);
 
 const SAMPLE_DATA: TourData = { caId: 'ca-id', caName: 'CA name' };
-const DATA_VALUES = Object.values(SAMPLE_DATA);
 
 /** Spotlight targets and tooltip anchors, as the tours compute them. */
 const stepSelectors = (step: TourStep): string[] =>
@@ -69,9 +69,8 @@ function renderedBy(sources: string[]) {
       const [, name, value] = /^([\w-]+)(?:="(.*)")?$/.exec(attribute)!;
       if (value === undefined) return sources.some(source => source.includes(`${name}=`));
       if (sources.some(source => quoted(value).some(literal => source.includes(`${name}=${literal}`)))) return true;
-      // Bound to an expression: the value must be one the page can produce, or come from the tour's data.
-      return sources.some(source => source.includes(`${name}={`)) &&
-        (DATA_VALUES.includes(value) || sources.some(source => quoted(value).some(literal => source.includes(literal))));
+      // Bound to an expression: only the binding can be checked here, not the value it takes.
+      return sources.some(source => source.includes(`${name}={`));
     },
   };
 }
