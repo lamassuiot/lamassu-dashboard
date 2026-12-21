@@ -4,9 +4,8 @@ import { TOURS } from './index';
 
 // Tours find the real pages by `data-tour` markers, element IDs and a few data attributes. A renamed marker does
 // not break any page test, yet leaves its tour stuck on a step; this test keeps both sides in sync. It reads the
-// sources, so it cannot tell whether a render condition holds, and it matches data attributes by name only. Steps
-// that wait for the page therefore read markers the app sets itself (`data-selected`), not state that a UI library
-// renders at runtime.
+// sources, so it cannot tell whether a render condition holds. Steps that wait for the page therefore read markers
+// the app sets itself (`data-selected`, `data-auth-mode`), not state that a UI library renders at runtime.
 
 const tourSources = import.meta.glob<string>('./*.ts', { query: '?raw', import: 'default', eager: true });
 /** App sources by path. The tour folder is left out: its step lists quote every marker. */
@@ -14,9 +13,10 @@ const appFiles: Record<string, string> = Object.fromEntries(
   Object.entries(import.meta.glob<string>('/src/**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true }))
     .filter(([path]) => !path.includes('/components/tour/') && !/\.test\.tsx?$/.test(path)),
 );
-const appSources = Object.entries(appFiles).filter(([path]) => path.endsWith('.tsx')).map(([, source]) => source);
+const appSources = Object.values(appFiles);
 
 const SAMPLE_DATA: TourData = { caId: 'ca-id', caName: 'CA name' };
+const DATA_VALUES = Object.values(SAMPLE_DATA);
 
 /** Spotlight targets and tooltip anchors, as the tours compute them. */
 const stepSelectors = (step: TourStep): string[] =>
@@ -31,7 +31,7 @@ function literalSelectorsOf(source: string): string[] {
   return [
     ...Array.from(source.matchAll(/\[data-tour="([\w-]+)"\]/g), match => match[0]),
     ...Array.from(source.matchAll(/['"`](#[A-Za-z][\w-]*)['"`]/g), match => match[1]),
-    ...Array.from(source.matchAll(/\[data-(?!tour\b)[\w-]+/g), match => match[0]),
+    ...Array.from(source.matchAll(/\[data-(?!tour\b)[\w-]+(?:="[^"]*")?/g), match => match[0]),
   ];
 }
 
@@ -42,7 +42,8 @@ function literalSelectors(): string[] {
 const unique = (values: string[]) => [...new Set(values)].sort();
 const markersOf = (selectors: string[]) => unique(selectors.flatMap(selector => Array.from(selector.matchAll(/data-tour="([\w-]+)"/g), match => match[1])));
 const idsOf = (selectors: string[]) => unique(selectors.flatMap(selector => Array.from(selector.matchAll(/#([A-Za-z][\w-]*)/g), match => match[1])));
-const attributesOf = (selectors: string[]) => unique(selectors.flatMap(selector => Array.from(selector.matchAll(/\[(data-(?!tour\b)[\w-]+)/g), match => match[1])));
+/** Data attributes as `name` or `name="value"`. */
+const attributesOf = (selectors: string[]) => unique(selectors.flatMap(selector => Array.from(selector.matchAll(/\[(data-(?!tour\b)[\w-]+(?:="[^"]*")?)/g), match => match[1])));
 
 const selectors = [...runtimeSelectors(), ...literalSelectors()];
 const markers = markersOf(selectors);
@@ -64,7 +65,14 @@ function renderedBy(sources: string[]) {
     marker: (marker: string) =>
       sources.some(source => source.includes('data-tour') && quoted(marker).some(value => source.includes(value))) || isComposed(marker),
     id: (id: string) => sources.some(source => quoted(id).some(value => source.includes(`id=${value}`))) || isComposed(id),
-    attribute: (attribute: string) => sources.some(source => source.includes(`${attribute}=`)),
+    attribute: (attribute: string) => {
+      const [, name, value] = /^([\w-]+)(?:="(.*)")?$/.exec(attribute)!;
+      if (value === undefined) return sources.some(source => source.includes(`${name}=`));
+      if (sources.some(source => quoted(value).some(literal => source.includes(`${name}=${literal}`)))) return true;
+      // Bound to an expression: the value must be one the page can produce, or come from the tour's data.
+      return sources.some(source => source.includes(`${name}={`)) &&
+        (DATA_VALUES.includes(value) || sources.some(source => quoted(value).some(literal => source.includes(literal))));
+    },
   };
 }
 
