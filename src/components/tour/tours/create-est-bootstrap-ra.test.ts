@@ -24,9 +24,9 @@ describe('EST bootstrap RA tour', () => {
   });
 
   it('requires client certificate authentication without a webhook', () => {
-    document.body.innerHTML = '<button id="enrollment-client-certificate" data-state="checked"></button><button id="enrollment-webhook" data-state="checked"></button>';
+    document.body.innerHTML = '<div data-tour="enrollment-auth" data-auth-mode="CLIENT_CERTIFICATE_AND_EXTERNAL_WEBHOOK"></div>';
     expect(step('bootstrap-client-auth').isComplete?.({})).toBe(false);
-    document.querySelector('#enrollment-webhook')!.setAttribute('data-state', 'unchecked');
+    document.querySelector('[data-tour="enrollment-auth"]')!.setAttribute('data-auth-mode', 'CLIENT_CERTIFICATE');
     expect(step('bootstrap-client-auth').isComplete?.({})).toBe(true);
   });
 

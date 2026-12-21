@@ -32,7 +32,7 @@ export const createEstBootstrapRaTour: TourDefinition = {
     },
     {
       id: 'bootstrap-protocol', ...FORM, target: '#protocol', spotlightPadding: SECTION_PADDING, placement: 'bottom', interactive: true,
-      isComplete: () => !!document.querySelector('#protocol-EST_RFC7030[data-state="checked"]'),
+      isComplete: selected('[data-tour="ra-protocol"]'),
       pendingHint: 'Select EST to continue.',
       title: 'Use EST', content: 'EST (RFC 7030) is selected by default. Devices use this protocol to enroll and renew certificates.',
     },
@@ -47,7 +47,7 @@ export const createEstBootstrapRaTour: TourDefinition = {
     },
     {
       id: 'bootstrap-client-auth', ...FORM, target: '[data-tour="enrollment-client-certificate-toggle"]', spotlightPadding: SECTION_PADDING, placement: 'left', interactive: true, allowPageInteraction: true,
-      isComplete: () => document.querySelector<HTMLElement>('#enrollment-client-certificate')?.dataset.state === 'checked' && document.querySelector<HTMLElement>('#enrollment-webhook')?.dataset.state === 'unchecked',
+      isComplete: () => !!document.querySelector('[data-tour="enrollment-auth"][data-auth-mode="CLIENT_CERTIFICATE"]'),
       pendingHint: 'Enable client certificate authentication and disable the webhook to continue.',
       title: 'Require a bootstrap certificate', content: 'Enable Require client certificate and leave the external webhook off for this guide. Each device authenticates its first enrollment request with its existing bootstrap certificate.',
     },

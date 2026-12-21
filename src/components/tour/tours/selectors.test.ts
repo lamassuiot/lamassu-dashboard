@@ -4,7 +4,9 @@ import { TOURS } from './index';
 
 // Tours find the real pages by `data-tour` markers, element IDs and a few data attributes. A renamed marker does
 // not break any page test, yet leaves its tour stuck on a step; this test keeps both sides in sync. It reads the
-// sources, so it cannot tell whether a render condition holds: the guide tests that render real forms cover that.
+// sources, so it cannot tell whether a render condition holds, and it matches data attributes by name only. Steps
+// that wait for the page therefore read markers the app sets itself (`data-selected`), not state that a UI library
+// renders at runtime.
 
 const tourSources = import.meta.glob<string>('./*.ts', { query: '?raw', import: 'default', eager: true });
 /** App sources by path. The tour folder is left out: its step lists quote every marker. */

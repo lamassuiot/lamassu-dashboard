@@ -111,7 +111,8 @@ export function EstAuthSettingsEditor({
   const webhookConfigErrors = includesWebhook ? getWebhookAuthOptionErrors(webhookConfig) : [];
 
   return (
-    <div className="space-y-4">
+    // The guided RA setup reads the auth mode from this marker.
+    <div className="space-y-4" data-tour={`${idPrefix}-auth`} data-auth-mode={value.auth_mode}>
       <div className="divide-y">
         <SettingToggleGroup
           id={`${idPrefix}-client-certificate`}
