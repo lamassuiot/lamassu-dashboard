@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { CheckCircle2, ChevronLeft, ChevronRight, MousePointerClick, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { TourCelebration } from './TourCelebration';
 import { useTour } from './TourProvider';
 import { isStepInteractive, resolveTourValue, type TourData, type TourPlacement, type TourStep } from './types';
 
@@ -257,8 +258,20 @@ function StepHint({ step, isComplete }: Readonly<{ step: TourStep; isComplete: b
   return <p className="text-xs font-medium text-muted-foreground">{step.pendingHint ?? 'Complete this step to continue.'}</p>;
 }
 
+/** Renders the `==…==` parts of a step's text highlighted, so the step can stress its key idea. */
+function TourText({ text }: Readonly<{ text: string }>) {
+  const parts = text.split(/==(.+?)==/);
+  return (
+    <>
+      {parts.map((part, index) => index % 2 === 1
+        ? <mark key={`mark-${part}`} className="rounded-sm bg-primary/10 px-0.5 py-0.5 font-medium text-primary [box-decoration-break:clone]">{part}</mark>
+        : part)}
+    </>
+  );
+}
+
 function TourStepView({ step, stepIndex, stepCount }: Readonly<{ step: TourStep; stepIndex: number; stepCount: number }>) {
-  const { advanceFrom, back, end, data } = useTour();
+  const { tour, availableTours, start, advanceFrom, back, end, data } = useTour();
   const viewport = useViewportSize();
   const target = step.target === undefined ? undefined : resolveTourValue(step.target, data);
   const content = resolveTourValue(step.content, data);
@@ -274,7 +287,7 @@ function TourStepView({ step, stepIndex, stepCount }: Readonly<{ step: TourStep;
     if (shouldAdvance) advanceFrom(stepIndex);
   }, [shouldAdvance, stepIndex, advanceFrom]);
   const tooltipRef = useRef<HTMLDialogElement>(null);
-  const [tooltipSize, setTooltipSize] = useState({ width: 360, height: 220 });
+  const [tooltipSize, setTooltipSize] = useState({ width: 420, height: 220 });
 
   useLayoutEffect(() => {
     const element = tooltipRef.current;
@@ -333,6 +346,12 @@ function TourStepView({ step, stepIndex, stepCount }: Readonly<{ step: TourStep;
 
   const position = placeTooltip(box, tooltipSize, step.placement ?? 'bottom', viewport, anchorBox ?? box);
   const isLast = stepIndex === stepCount - 1;
+  const nextTour = isLast && tour?.nextTourId ? availableTours.get(tour.nextTourId) : undefined;
+  const continueWithNextTour = () => {
+    if (!nextTour) return;
+    advanceFrom(stepIndex);
+    start(nextTour.id, data);
+  };
   const showNext = !step.advanceOnClick && !step.advanceOnRoute && !step.advanceWhen;
   const titleId = `tour-step-${step.id}-title`;
   const contentId = `tour-step-${step.id}-content`;
@@ -348,7 +367,7 @@ function TourStepView({ step, stepIndex, stepCount }: Readonly<{ step: TourStep;
         aria-describedby={contentId}
         tabIndex={-1}
         data-tour-tooltip
-        className="fixed inset-auto z-[45] m-0 w-[360px] max-w-[calc(100vw-24px)] max-h-[calc(100dvh-24px)] space-y-3 overflow-y-auto rounded-xl border bg-card p-4 text-card-foreground shadow-xl outline-none transition-[top,left] duration-200 ease-out"
+        className="fixed inset-auto z-[45] m-0 w-[420px] max-w-[calc(100vw-24px)] max-h-[calc(100dvh-24px)] space-y-3 overflow-y-auto rounded-xl border bg-card p-4 text-card-foreground shadow-xl outline-none transition-[top,left] duration-200 ease-out"
         style={{ top: position.top, left: position.left, maxHeight: target && interactive ? '40dvh' : undefined }}
       >
         <div className="flex items-start justify-between gap-3">
@@ -362,7 +381,7 @@ function TourStepView({ step, stepIndex, stepCount }: Readonly<{ step: TourStep;
             <X />
           </Button>
         </div>
-        <p id={contentId} className="text-sm text-muted-foreground">{content}</p>
+        <p id={contentId} className="text-sm text-muted-foreground"><TourText text={content} /></p>
         <div aria-live="polite">
           <StepHint step={step} isComplete={isComplete} />
         </div>
@@ -379,9 +398,15 @@ function TourStepView({ step, stepIndex, stepCount }: Readonly<{ step: TourStep;
             )}
           </div>
           {showNext && (
-            <Button size="sm" onClick={() => advanceFrom(stepIndex)} disabled={!isComplete}>
-              {isLast ? 'Finish' : <>Next <ChevronRight /></>}
-            </Button>
+            <div className="flex gap-1">
+              {nextTour && (
+                <Button variant="ghost" size="sm" onClick={() => advanceFrom(stepIndex)} disabled={!isComplete}>Finish</Button>
+              )}
+              <Button size="sm" onClick={nextTour ? continueWithNextTour : () => advanceFrom(stepIndex)} disabled={!isComplete}>
+                {nextTour && <>{nextTour.title} <ChevronRight /></>}
+                {!nextTour && (isLast ? 'Finish' : <>Next <ChevronRight /></>)}
+              </Button>
+            </div>
           )}
         </div>
       </dialog>
@@ -408,13 +433,14 @@ function PausedTourNotice() {
 }
 
 export function TourOverlay() {
-  const { tour, step, stepIndex, status } = useTour();
-  if (!tour || !step || status === 'navigating') return null;
+  const { tour, step, stepIndex, status, celebrations } = useTour();
+  let view: React.ReactNode = null;
+  if (tour && step && status === 'paused') view = <PausedTourNotice />;
+  else if (tour && step && status === 'active') {
+    view = <TourStepView key={`${tour.id}:${step.id}`} step={step} stepIndex={stepIndex} stepCount={tour.steps.length} />;
+  }
+  const celebration = celebrations > 0 ? <TourCelebration key={celebrations} /> : null;
+  if (!view && !celebration) return null;
 
-  return createPortal(
-    status === 'paused'
-      ? <PausedTourNotice />
-      : <TourStepView key={`${tour.id}:${step.id}`} step={step} stepIndex={stepIndex} stepCount={tour.steps.length} />,
-    document.body,
-  );
+  return createPortal(<>{view}{celebration}</>, document.body);
 }

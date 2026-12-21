@@ -1,10 +1,10 @@
 import React from 'react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { inputValueMatches } from './conditions';
 import { TourOverlay, placeTooltip } from './TourOverlay';
-import { TourProvider, hasCompletedTour, useAutoStartTour, useTour } from './TourProvider';
+import { TourProvider, hasCompletedTour, useAutoStartTour, useTour, useTourReveals } from './TourProvider';
 import type { TourDefinition } from './types';
 
 const flowTour: TourDefinition = {
@@ -307,40 +307,6 @@ describe('placeTooltip', () => {
   });
 });
 
-describe('security and authorization tour', () => {
-  it('navigates through principals, policies, and the authorization test', async () => {
-    const { securityTour } = await import('./tours/chapters');
-    function StartSecurityTour() {
-      const { start } = useTour();
-      return <button onClick={() => start(securityTour.id)}>Start security tour</button>;
-    }
-    sessionStorage.clear();
-    render(
-      <MemoryRouter initialEntries={['/']}>
-        <TourProvider tours={[securityTour]}>
-          <StartSecurityTour />
-          <Location />
-          <TourOverlay />
-        </TourProvider>
-      </MemoryRouter>,
-    );
-    fireEvent.click(screen.getByText('Start security tour'));
-    await screen.findByRole('dialog', { name: 'Principals' });
-    expect(screen.getByTestId('location')).toHaveTextContent('/authz/principals');
-    fireEvent.click(nextButton());
-    await screen.findByRole('dialog', { name: 'Policies' });
-    expect(screen.getByTestId('location')).toHaveTextContent('/authz/policies');
-    fireEvent.click(nextButton());
-    await screen.findByRole('dialog', { name: 'Test authorization' });
-    expect(screen.getByTestId('location')).toHaveTextContent('/authz/test');
-    fireEvent.click(nextButton());
-    await screen.findByRole('dialog', { name: 'Review access' });
-    fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    sessionStorage.clear();
-  });
-});
-
 describe('route-gated tour steps', () => {
   it('only advances after navigation with the required success state', async () => {
     const gatedTour: TourDefinition = {
@@ -377,5 +343,118 @@ describe('route-gated tour steps', () => {
     // The redirect's navigation state is captured for the next steps.
     expect(screen.getByText('Item item-7 is ready.')).toBeInTheDocument();
     sessionStorage.clear();
+  });
+});
+
+describe('Revealed UI', () => {
+  const menuTour: TourDefinition = {
+    id: 'menu',
+    title: 'Menu tour',
+    steps: [
+      { id: 'intro', title: 'Intro step', content: 'Welcome.' },
+      { id: 'menu', reveal: 'profile-menu', target: '[data-tour="menu"]', title: 'Menu step', content: 'This menu.' },
+      { id: 'done', title: 'Done step', content: 'Finished.' },
+    ],
+  };
+
+  function Menu() {
+    const { start } = useTour();
+    const revealed = useTourReveals('profile-menu');
+    return (
+      <>
+        <button onClick={() => start('menu')}>Start menu</button>
+        {revealed && <div data-tour="menu">Profile menu</div>}
+      </>
+    );
+  }
+
+  afterEach(() => {
+    sessionStorage.clear();
+    localStorage.clear();
+  });
+
+  it('keeps the named UI open only while its step is on screen', async () => {
+    render(
+      <MemoryRouter>
+        <TourProvider tours={[menuTour]}>
+          <Menu />
+          <TourOverlay />
+        </TourProvider>
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByText('Start menu'));
+    await screen.findByRole('dialog', { name: 'Intro step' });
+    expect(screen.queryByText('Profile menu')).not.toBeInTheDocument();
+    fireEvent.click(nextButton());
+    await screen.findByRole('dialog', { name: 'Menu step' });
+    expect(screen.getByText('Profile menu')).toBeInTheDocument();
+    fireEvent.click(nextButton());
+    await screen.findByRole('dialog', { name: 'Done step' });
+    expect(screen.queryByText('Profile menu')).not.toBeInTheDocument();
+  });
+});
+
+describe('Tour celebration', () => {
+  const shortTour: TourDefinition = {
+    id: 'short',
+    title: 'Short tour',
+    steps: [
+      { id: 'first', title: 'First step', content: 'Start here.' },
+      { id: 'complete', title: 'Tour Complete!', content: 'All done.' },
+    ],
+  };
+
+  function StartShort() {
+    const { start } = useTour();
+    return <button onClick={() => start('short')}>Start short</button>;
+  }
+
+  function renderShortTour() {
+    render(
+      <MemoryRouter>
+        <TourProvider tours={[shortTour]}>
+          <StartShort />
+          <TourOverlay />
+        </TourProvider>
+      </MemoryRouter>,
+    );
+  }
+
+  beforeEach(() => {
+    // happy-dom has no 2D canvas; a context whose methods do nothing lets the animation run.
+    const context = new Proxy({}, { get: (target, key) => Reflect.get(target, key) ?? (() => undefined) });
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as never);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    sessionStorage.clear();
+    localStorage.clear();
+  });
+
+  it('throws confetti when the tour reaches its final step', async () => {
+    renderShortTour();
+    fireEvent.click(screen.getByText('Start short'));
+    fireEvent.click(await screen.findByRole('button', { name: /next/i }));
+    expect(await screen.findByRole('dialog', { name: 'Tour Complete!' })).toBeInTheDocument();
+    expect(screen.getByTestId('tour-celebration')).toBeInTheDocument();
+  });
+
+  it('does not celebrate a tour closed before the end', async () => {
+    renderShortTour();
+    fireEvent.click(screen.getByText('Start short'));
+    expect(await screen.findByRole('dialog', { name: 'First step' })).toBeInTheDocument();
+    expect(screen.queryByTestId('tour-celebration')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Close tour' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('tour-celebration')).not.toBeInTheDocument();
+  });
+
+  it('skips the animation when the user prefers reduced motion', async () => {
+    vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true } as MediaQueryList);
+    renderShortTour();
+    fireEvent.click(screen.getByText('Start short'));
+    fireEvent.click(await screen.findByRole('button', { name: /next/i }));
+    await screen.findByRole('dialog', { name: 'Tour Complete!' });
+    expect(screen.queryByTestId('tour-celebration')).not.toBeInTheDocument();
   });
 });

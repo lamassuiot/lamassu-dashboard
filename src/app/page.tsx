@@ -7,7 +7,6 @@ import { DeviceStatusChartCard } from '@/components/home/DeviceStatusChartCard';
 import { CaExpiryTimeline } from '@/components/home/CaExpiryTimeline';
 import { SummaryStatsCard } from '@/components/home/SummaryStatsCard';
 import { useAutoStartTour } from '@/components/tour/TourProvider';
-import { TourLauncher } from '@/components/tour/TourLauncher';
 import { HOME_TOUR_ID } from '@/components/tour/tours';
 import { useAuth } from '@/contexts/AuthContext';
 import type { CA } from '@/lib/ca-data';
@@ -208,10 +207,9 @@ export default function HomePage() {
   return (
     <BreadcrumbPage className="space-y-8" items={[{ label: 'Home' }]}>
       <div className="flex items-center justify-start gap-2">
-        <Button onClick={loadInitialData} variant="secondary" disabled={isReloading} data-tour="refresh-button">
+        <Button onClick={loadInitialData} variant="secondary" disabled={isReloading}>
           <RefreshCw className={cn("mr-2 h-4 w-4", isReloading && "animate-spin")} /> Refresh All
         </Button>
-        <TourLauncher tourId={HOME_TOUR_ID} label="Take Tour" />
       </div>
       <div className="flex flex-col gap-8 xl:flex-row xl:items-stretch">
         <div className="min-w-0 flex-1" data-tour="ca-timeline">

@@ -138,7 +138,7 @@ export default function CertificateAuthoritiesPage() {
         description="Manage your Certification Authority configurations and trust stores."
       >
         <RefreshButton onClick={loadData} isLoading={isLoadingCas || isLoadingCryptoEngines} />
-        <Button variant="secondary" onClick={() => router.push('/certificate-authorities/cross-sign')}>
+        <Button variant="secondary" onClick={() => router.push('/certificate-authorities/cross-sign')} data-tour="cross-sign-button">
           <Signature className="mr-2 h-4 w-4" /> Cross Sign
         </Button>
         <TourLauncher tourId={CREATE_CA_TOUR_ID} label="Guided setup" />

@@ -18,5 +18,8 @@ export const displayedTextMatches = (selector: string, test: (text: string) => b
   return !!element && test(element.textContent?.trim() ?? '');
 };
 
+/** True when the region matched by `selector` flags itself with `data-selected="true"` (e.g. a pair of CAs picked). */
+export const markedSelected = (selector: string) => (): boolean => !!document.querySelector(`${selector}[data-selected="true"]`);
+
 /** True when every check passes. */
 export const allOf = (...checks: Array<() => boolean>) => (): boolean => checks.every(check => check());

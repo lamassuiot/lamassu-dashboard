@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
+import { useNavigate } from 'react-router';
 import { useRouter, useSearchParams } from '@/lib/router';
 import type { CA, ApiSigningProfile } from '@/lib/ca-data';
 import { createCa, fetchAndProcessCAs, fetchSigningProfiles, findCaById } from '@/lib/ca-data';
@@ -31,9 +32,9 @@ import { FormSubmitFooter } from '@/components/shared/FormSubmitFooter';
 import { CrossSignPairSelector } from './CrossSignPairSelector';
 import { FormPageSkeleton } from '@/components/shared/PageSkeletons';
 
-function Section({ title, description, children }: Readonly<{ title: string; description: string; children: React.ReactNode }>) {
+function Section({ title, description, tourId, children }: Readonly<{ title: string; description: string; tourId?: string; children: React.ReactNode }>) {
   return (
-    <div className="grid grid-cols-1 gap-10 py-8 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-10 py-8 lg:grid-cols-3" data-tour={tourId}>
       <div>
         <p className="font-semibold">{title}</p>
         <p className="mt-1 text-sm text-muted-foreground">{description}</p>
@@ -54,6 +55,7 @@ function PreviewRow({ label, value, mono }: Readonly<{ label: string; value: Rea
 
 export function CrossSignForm() {
   const router = useRouter();
+  const navigate = useNavigate();
   const searchParams = useSearchParams();
   const preselectedSignerId = searchParams.get('signerCaId');
   const preselectedTargetId = searchParams.get('targetCaId');
@@ -193,8 +195,14 @@ export function CrossSignForm() {
     try {
       const created = await createCa(buildCrossSignPayload({ signer, target, profileId, keyId, expiration }));
       sileo.success({ title: 'Cross-signed', description: `"${signer.name}" issued a certificate for "${target.name}".` });
-      // The backend generates the ID of the new CA entry.
-      router.push(created?.id ? `/certificate-authorities/details?caId=${encodeURIComponent(created.id)}` : '/certificate-authorities');
+      // The backend generates the ID of the new CA entry. The state tells the guided tour the pair was cross-signed.
+      if (created?.id) {
+        navigate(`/certificate-authorities/details?caId=${encodeURIComponent(created.id)}`, {
+          state: { crossSigned: true, signerName: signer.name, targetName: target.name },
+        });
+      } else {
+        router.push('/certificate-authorities');
+      }
     } catch (error: any) {
       sileo.error({ title: 'Cross-signing failed', description: error.message });
     } finally {
@@ -230,7 +238,7 @@ export function CrossSignForm() {
           </p>
         </div>
 
-        <div className="space-y-4 py-8">
+        <div className="space-y-4 py-8" data-tour="cross-sign-pair" data-selected={!!signer && !!target}>
           <div>
             <p className="font-semibold">Signing Relationship</p>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -259,7 +267,7 @@ export function CrossSignForm() {
         {signer && target && (
           <>
             <Separator />
-            <Section title="Resulting Certificate" description="What the new cross certificate will contain. It is stored as a new CA entry.">
+            <Section tourId="cross-sign-preview" title="Resulting Certificate" description="What the new cross certificate will contain. It is stored as a new CA entry.">
               <dl className="divide-y rounded-md border px-4">
                 <PreviewRow label="Subject" value={formatCaSubject(target)} />
                 <PreviewRow label="Issuer" value={formatCaSubject(signer)} />
@@ -275,14 +283,14 @@ export function CrossSignForm() {
         )}
 
         <Separator />
-        <Section title="Expiration" description="When the cross certificate expires. Defaults to the target's own expiry, capped at the signer's.">
+        <Section tourId="cross-sign-expiration" title="Expiration" description="When the cross certificate expires. Defaults to the target's own expiry, capped at the signer's.">
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             <ExpirationInput idPrefix="cross-sign-exp" label="Cross Certificate Expiration" value={expiration} onValueChange={setExpiration} />
           </div>
         </Section>
 
         <Separator />
-        <Section title="Default Issuance Profile" description="Used when the new CA entry issues certificates. Inherited from the target CA when it has one.">
+        <Section tourId="cross-sign-profile" title="Default Issuance Profile" description="Used when the new CA entry issues certificates. Inherited from the target CA when it has one.">
           <div className="space-y-1.5">
             <Label htmlFor="cross-sign-profile">Issuance profile</Label>
             <Select value={profileId ?? ''} onValueChange={setProfileId} disabled={isSubmitting || profiles.length === 0}>
@@ -300,13 +308,15 @@ export function CrossSignForm() {
           </div>
         </Section>
 
-        <FormSubmitFooter
-          errors={validationErrors}
-          warnings={validationWarnings}
-          isSubmitting={isSubmitting}
-          idleLabel="Cross-sign"
-          submittingLabel="Cross-signing..."
-        />
+        <div data-tour="cross-sign-submit">
+          <FormSubmitFooter
+            errors={validationErrors}
+            warnings={validationWarnings}
+            isSubmitting={isSubmitting}
+            idleLabel="Cross-sign"
+            submittingLabel="Cross-signing..."
+          />
+        </div>
       </form>
 
       <CaSelectorModal

@@ -9,6 +9,7 @@ export type TourValue<T> = T | ((data: TourData) => T);
 export interface TourStep {
   id: string;
   title: string;
+  /** Text of the step. Wrap the key idea in `==…==` to highlight it. */
   content: TourValue<string>;
   /** Pathname the step belongs to. Next/Previous navigate there; elsewhere the tour is shown as paused. */
   route?: string;
@@ -26,6 +27,11 @@ export interface TourStep {
    * footer). The distance is still measured from the target.
    */
   tooltipAnchor?: TourValue<string>;
+  /**
+   * Names normally hidden UI (e.g. `'profile-menu'`) that the app keeps open while the step is on screen, so the
+   * step can spotlight it. The app reads it with `useTourReveals(name)`.
+   */
+  reveal?: string;
   /** Extra space (px) shown around the target. 0, the default, spotlights exactly the element. */
   spotlightPadding?: number;
   /**
@@ -59,6 +65,11 @@ export interface TourDefinition {
   id: string;
   title: string;
   steps: TourStep[];
+  /**
+   * Tour offered on the last step to carry on with (e.g. issuing a certificate after creating a CA). It starts
+   * with the values this tour remembered.
+   */
+  nextTourId?: string;
 }
 
 export const isStepInteractive = (step: TourStep) =>

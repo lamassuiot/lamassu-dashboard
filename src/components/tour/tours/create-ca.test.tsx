@@ -3,7 +3,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router';
 import { TourProvider } from '../TourProvider';
 import { TourOverlay } from '../TourOverlay';
+import type { TourDefinition } from '../types';
 import { createCaTour } from './create-ca';
+import { issueCertificateTour } from './issue-certificate';
 
 const list = '/certificate-authorities';
 const issue = list + '/issue-certificate?caId=';
@@ -23,7 +25,7 @@ function Controls() {
 function renderGuide(url: string) {
   return render(
     <MemoryRouter initialEntries={[url]}>
-      <TourProvider tours={[createCaTour]}>
+      <TourProvider tours={[createCaTour, issueCertificateTour]}>
         <Controls />
         <TourOverlay />
       </TourProvider>
@@ -31,27 +33,55 @@ function renderGuide(url: string) {
   );
 }
 
-function restoreStep(id: string) {
-  const stepIndex = createCaTour.steps.findIndex(step => step.id === id);
-  sessionStorage.setItem('lamassu-active-tour', JSON.stringify({
-    tourId: createCaTour.id, stepIndex, data: { caId: 'new' },
-  }));
+function restoreStep(tour: TourDefinition, id: string, data: Record<string, string> = { caId: 'new' }) {
+  const stepIndex = tour.steps.findIndex(step => step.id === id);
+  sessionStorage.setItem('lamassu-active-tour', JSON.stringify({ tourId: tour.id, stepIndex, data }));
 }
 
-describe('CA setup guide', () => {
-  afterEach(() => sessionStorage.clear());
+describe('CA creation guide', () => {
+  afterEach(() => {
+    sessionStorage.clear();
+    localStorage.clear();
+  });
 
-  it('only follows the created CA into issuance and keeps its URL when another CA is opened', async () => {
-    restoreStep('submit');
+  it('ends on the created CA and hands it over to the issuance guide', async () => {
+    restoreStep(createCaTour, 'submit');
     renderGuide(list + '/new/generate');
     fireEvent.click(screen.getByText('Save CA'));
     expect(await screen.findByText(/Factory is ready/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Back' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Finish' })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByText('Other CA'));
-    fireEvent.click(await screen.findByText('Resume'));
-    expect(await screen.findByText('CA created')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Issue a certificate/ }));
+    expect(await screen.findByRole('dialog', { name: 'Issue a certificate' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /next/i }));
+    expect(await screen.findByText('Open the actions menu of Factory and choose Issue Certificate.')).toBeInTheDocument();
+    expect(localStorage.getItem('lamassu-tour-completed:create-ca')).toBe('true');
+  });
 
+  it('accepts any key and validity the form accepts, not only the suggested ones', () => {
+    const steps = new Map(createCaTour.steps.map(step => [step.id, step]));
+    const container = document.createElement('div');
+    container.innerHTML = '<span id="keySpec">3072</span><div data-tour="ca-expiration"><input value="10y" aria-invalid="false"></div>';
+    document.body.append(container);
+    expect(steps.get('key-spec')?.isComplete?.({})).toBe(true);
+    expect(steps.get('expiration')?.isComplete?.({})).toBe(true);
+    container.querySelector('input')?.setAttribute('aria-invalid', 'true');
+    expect(steps.get('expiration')?.isComplete?.({})).toBe(false);
+    container.remove();
+  });
+
+  it('allows form corrections when submitting', () => {
+    expect(createCaTour.steps.find(step => step.id === 'submit')?.allowPageInteraction).toBe(true);
+  });
+});
+
+describe('Certificate issuance guide', () => {
+  afterEach(() => sessionStorage.clear());
+
+  it('stays on the CA handed over by the creation guide and keeps its URL when another CA is opened', async () => {
+    restoreStep(issueCertificateTour, 'choose-ca');
+    renderGuide(list);
     fireEvent.click(screen.getByText('New CA'));
     await screen.findByText('Generate the key in your browser');
     fireEvent.click(screen.getByText('Generate'));
@@ -64,8 +94,15 @@ describe('CA setup guide', () => {
     expect(screen.getByTestId('url').textContent).toBe(issue + 'new');
   });
 
+  it('follows whichever CA the user picks when started on its own', async () => {
+    restoreStep(issueCertificateTour, 'choose-ca', {});
+    renderGuide(list);
+    fireEvent.click(screen.getByText('Other CA'));
+    expect(await screen.findByText(/signed by the CA you selected/)).toBeInTheDocument();
+  });
+
   it('restores the method chooser when reloading an unfinished issuance form', async () => {
-    restoreStep('issue-method');
+    restoreStep(issueCertificateTour, 'issue-method');
     const page = renderGuide(issue + 'new');
     fireEvent.click(screen.getByText('Generate'));
     await screen.findByText('Certificate subject');
@@ -76,7 +113,7 @@ describe('CA setup guide', () => {
   });
 
   it('does not restore the transient download step when the result is gone', () => {
-    restoreStep('cert-issued');
+    restoreStep(issueCertificateTour, 'cert-issued');
     const page = renderGuide(issue + 'new');
     expect(screen.getByText('Certificate issued')).toBeInTheDocument();
     page.unmount();
@@ -84,7 +121,7 @@ describe('CA setup guide', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it.each(['submit', 'cert-submit'])('allows form corrections at %s', id => {
-    expect(createCaTour.steps.find(step => step.id === id)?.allowPageInteraction).toBe(true);
+  it('allows form corrections when submitting', () => {
+    expect(issueCertificateTour.steps.find(step => step.id === 'cert-submit')?.allowPageInteraction).toBe(true);
   });
 });

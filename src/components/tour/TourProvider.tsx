@@ -30,7 +30,10 @@ interface TourContextValue {
   /** Values captured by earlier steps. */
   data: TourData;
   status: TourStatus;
-  start: (tourId: string) => void;
+  /** How many times a tour reached its final step since the page loaded; each one plays the celebration. */
+  celebrations: number;
+  /** Starts a tour from its first step, optionally with values handed over by a previous tour. */
+  start: (tourId: string, data?: TourData) => void;
   /** Moves past `stepIndex`; ignored if the tour already left that step (e.g. a double click). */
   advanceFrom: (stepIndex: number) => void;
   back: () => void;
@@ -93,6 +96,18 @@ export function hasCompletedTour(tourId: string): boolean {
   return tourOutcome(tourId) === 'true';
 }
 
+/** Forgets which tours were completed or skipped, so their badges clear and auto-start tours run again. */
+export function resetTourProgress() {
+  try {
+    const keys = Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index));
+    for (const key of keys) {
+      if (key?.startsWith(COMPLETED_TOUR_KEY_PREFIX)) localStorage.removeItem(key);
+    }
+  } catch {
+    // Storage unavailable: there is no saved progress to forget.
+  }
+}
+
 function rememberTour(tourId: string, completed: boolean) {
   if (!completed && hasCompletedTour(tourId)) return;
   try {
@@ -119,6 +134,7 @@ export function TourProvider({ tours, children }: Readonly<TourProviderProps>) {
   const [active, setActive] = useState<ActiveTour | null>(readActiveTour);
   const activeRef = useRef(active);
   activeRef.current = active;
+  const [celebrations, setCelebrations] = useState(0);
 
   const tour = active ? toursById.get(active.tourId) ?? null : null;
   const step = tour?.steps[active!.stepIndex] ?? null;
@@ -137,11 +153,13 @@ export function TourProvider({ tours, children }: Readonly<TourProviderProps>) {
     }
     const nextIndex = Math.max(0, stepIndex);
     setActive({ tourId, stepIndex: nextIndex, data });
+    // Arriving at the final step ("Tour Complete!", "Certificate issued", ...) is the moment to celebrate.
+    if (nextIndex > 0 && nextIndex === definition.steps.length - 1) setCelebrations(count => count + 1);
     const route = definition.steps[nextIndex].route;
     if (navigate && route && !isSamePath(route, pathnameRef.current)) router.push(route);
   }, [toursById, router]);
 
-  const start = useCallback((tourId: string) => goTo(tourId, 0, true, EMPTY_DATA), [goTo]);
+  const start = useCallback((tourId: string, data: TourData = EMPTY_DATA) => goTo(tourId, 0, true, data), [goTo]);
 
   /** Moving forward records what the step captures from the page and the navigation state. */
   const captureFrom = useCallback((current: ActiveTour, state: unknown): TourData => {
@@ -219,12 +237,13 @@ export function TourProvider({ tours, children }: Readonly<TourProviderProps>) {
     stepIndex: active?.stepIndex ?? 0,
     data: active?.data ?? EMPTY_DATA,
     status,
+    celebrations,
     start,
     advanceFrom,
     back,
     end,
     resume,
-  }), [toursById, tour, step, active, status, start, advanceFrom, back, end, resume]);
+  }), [toursById, tour, step, active, status, celebrations, start, advanceFrom, back, end, resume]);
 
   return <TourContext.Provider value={value}>{children}</TourContext.Provider>;
 }
@@ -236,6 +255,12 @@ export function useTour(): TourContextValue {
 }
 
 /** Starts `tourId` once per browser, after a short delay, unless it was already finished or another tour runs. */
+/** Whether the step on screen asks the app to keep the named hidden UI (e.g. a menu) open. See `TourStep.reveal`. */
+export function useTourReveals(name: string): boolean {
+  const { step, status } = useTour();
+  return status === 'active' && step?.reveal === name;
+}
+
 export function useAutoStartTour(tourId: string, enabled: boolean, delayMs = 1500) {
   const { tour, start } = useTour();
   const seen = useRef<string | null>(null);

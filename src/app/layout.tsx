@@ -34,7 +34,7 @@ import {
   SidebarTrigger,
 } from '@/components/ui/sidebar';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { TourProvider } from '@/components/tour/TourProvider';
+import { TourProvider, useTourReveals } from '@/components/tour/TourProvider';
 import { TourOverlay } from '@/components/tour/TourOverlay';
 import { TOURS } from '@/components/tour/tours';
 import { DashboardTerminal } from '@/components/terminal/DashboardTerminal';
@@ -276,6 +276,13 @@ interface MainLayoutContentProps {
   matchedPrincipalIds: string[];
 }
 
+/** The layout renders the tour provider itself, so it learns through this child whether a step reveals some UI. */
+function TourRevealListener({ name, onChange }: Readonly<{ name: string; onChange: (revealed: boolean) => void }>) {
+  const revealed = useTourReveals(name);
+  useEffect(() => onChange(revealed), [revealed, onChange]);
+  return null;
+}
+
 const MainLayoutContent = ({ children, isWizardMode, globalCapabilities, matchedPrincipalIds }: MainLayoutContentProps) => {
   const { user, logout } = useAuth();
   const { mode: identifierMode, toggleMode: toggleIdentifierMode, displayTime, toggleDisplayTime } = useIdentifierDisplay();
@@ -291,6 +298,8 @@ const MainLayoutContent = ({ children, isWizardMode, globalCapabilities, matched
   const pathname = usePathname();
   const router = useRouter();
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  // A tour step can hold the menu open to point at it; the menu is then shown, not used.
+  const [tourRevealsProfileMenu, setTourRevealsProfileMenu] = useState(false);
   // With a mouse the profile menu opens on hover and closes shortly after the pointer leaves both the button
   // and the menu; the delay lets the pointer cross the gap between them.
   const profileMenuCloseTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -427,6 +436,7 @@ const MainLayoutContent = ({ children, isWizardMode, globalCapabilities, matched
 
   return (
     <TourProvider tours={availableTours}>
+    <TourRevealListener name="profile-menu" onChange={setTourRevealsProfileMenu} />
     <TooltipProvider>
     <SidebarProvider defaultOpen>
       <DashboardTerminal>{terminalTrigger => (
@@ -462,9 +472,9 @@ const MainLayoutContent = ({ children, isWizardMode, globalCapabilities, matched
             {!isWizardMode && terminalTrigger}
             <ThemeToggle />
             {/* Not modal: a modal menu disables pointer events on the page, which would end the hover. */}
-            <DropdownMenu open={isProfileMenuOpen} onOpenChange={setIsProfileMenuOpen} modal={false}>
+            <DropdownMenu open={isProfileMenuOpen || tourRevealsProfileMenu} onOpenChange={setIsProfileMenuOpen} modal={false}>
               <DropdownMenuTrigger asChild>
-                <Button ref={profileMenuTriggerRef} variant="ghost" onPointerEnter={onProfileMenuPointerEnter} onPointerLeave={onProfileMenuPointerLeave} onPointerDown={onProfileMenuPointerDown} className="flex items-center gap-2 p-1 h-auto text-header-foreground hover:bg-header/80 hover:text-header-foreground">
+                <Button ref={profileMenuTriggerRef} variant="ghost" onPointerEnter={onProfileMenuPointerEnter} onPointerLeave={onProfileMenuPointerLeave} onPointerDown={onProfileMenuPointerDown} className="flex h-auto items-center gap-2 rounded-lg p-1 pl-2 text-header-foreground hover:bg-header-foreground/10 hover:text-header-foreground aria-expanded:bg-header-foreground/15 aria-expanded:text-header-foreground dark:hover:bg-header-foreground/10">
                   <span className='hidden sm:inline'>{user?.profile.name || user?.profile.email}</span>
                   {user?.profile.picture && !avatarError ? (
                     <Image
@@ -484,7 +494,16 @@ const MainLayoutContent = ({ children, isWizardMode, globalCapabilities, matched
                   )}
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-56" align="end" onPointerEnter={onProfileMenuPointerEnter} onPointerLeave={onProfileMenuPointerLeave} onPointerDownOutside={onProfileMenuPointerDownOutside}>
+              <DropdownMenuContent
+                data-tour="profile-menu"
+                className="w-56"
+                align="end"
+                onPointerEnter={onProfileMenuPointerEnter}
+                onPointerLeave={onProfileMenuPointerLeave}
+                onPointerDownOutside={onProfileMenuPointerDownOutside}
+                // Opened by a tour step, the menu is only shown: it takes neither clicks nor the focus of the step card.
+                inert={tourRevealsProfileMenu}
+              >
                 <DropdownMenuLabel className="font-normal">
                   <div className="flex flex-col space-y-1">
                     <p className="text-sm font-medium leading-none">My Account</p>
@@ -565,9 +584,13 @@ const MainLayoutContent = ({ children, isWizardMode, globalCapabilities, matched
                   </DropdownMenuSubContent>
                 </DropdownMenuSub>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onSelect={() => router.push('/welcome-tour')}>
+                <DropdownMenuItem
+                  data-tour="walkthroughs-menu-item"
+                  className={cn(tourRevealsProfileMenu && 'bg-accent text-accent-foreground')}
+                  onSelect={() => router.push('/help')}
+                >
                   <Compass className="mr-2 h-4 w-4" />
-                  <span>Welcome Tour</span>
+                  <span>Walkthroughs</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setIsProfileModalOpen(true)}>
                   <User className="mr-2 h-4 w-4" />
@@ -626,7 +649,7 @@ const MainLayoutContent = ({ children, isWizardMode, globalCapabilities, matched
                   />
                 </div>
               </SidebarHeader>
-              <SidebarContent className="p-2" data-tour="navigation">
+              <SidebarContent className="p-2">
                 <SidebarMenu>
                   {navGroups.map((group, groupIndex) => {
                     if (group.devOnly && !(import.meta.env.DEV || import.meta.env.VITE_FORCE_DEV_OPTIONS)) {

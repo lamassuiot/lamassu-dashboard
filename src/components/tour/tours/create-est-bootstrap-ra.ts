@@ -1,4 +1,4 @@
-import { allOf, inputValueMatches } from '../conditions';
+import { allOf, inputValueMatches, markedSelected as selected } from '../conditions';
 import type { TourDefinition } from '../types';
 
 export const CREATE_EST_BOOTSTRAP_RA_TOUR_ID = 'create-est-bootstrap-ra';
@@ -9,7 +9,6 @@ const FORM = {
   matchesSearch: (search: URLSearchParams) => !search.get('raId'),
 };
 const SECTION_PADDING = 12;
-const selected = (selector: string) => () => !!document.querySelector(`${selector}[data-selected="true"]`);
 
 export const createEstBootstrapRaTour: TourDefinition = {
   id: CREATE_EST_BOOTSTRAP_RA_TOUR_ID,
