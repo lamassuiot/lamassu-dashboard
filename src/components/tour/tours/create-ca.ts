@@ -32,7 +32,7 @@ const CERT_SUBMIT = '[data-tour="cert-submit"]';
 const CERT_ISSUED = '[data-tour="cert-issued"]';
 
 /** Quotes a value for a CSS attribute selector. */
-const cssString = (value: string) => `"${value.replace(/["\\]/g, '\\$&')}"`;
+const cssString = (value: string) => `"${value.replace(/["\\]/g, String.raw`\$&`)}"`;
 
 /** Name the user gave to the CA, captured after successful submission. */
 const caNameOf = (data: TourData) => data.caName || 'your new CA';

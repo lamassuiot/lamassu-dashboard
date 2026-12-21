@@ -44,7 +44,7 @@ function spotlightBox(rect: DOMRect, style: CSSStyleDeclaration, padding: number
       borderRadius: `calc(${radius} + ${padding}px)`,
     };
   }
-  const border = isTransparent(style.borderTopColor) ? parseFloat(style.borderTopWidth) || 0 : 0;
+  const border = isTransparent(style.borderTopColor) ? Number.parseFloat(style.borderTopWidth) || 0 : 0;
   return {
     top: rect.top + border,
     left: rect.left + border,
@@ -273,7 +273,7 @@ function TourStepView({ step, stepIndex, stepCount }: Readonly<{ step: TourStep;
   useEffect(() => {
     if (shouldAdvance) advanceFrom(stepIndex);
   }, [shouldAdvance, stepIndex, advanceFrom]);
-  const tooltipRef = useRef<HTMLDivElement>(null);
+  const tooltipRef = useRef<HTMLDialogElement>(null);
   const [tooltipSize, setTooltipSize] = useState({ width: 360, height: 220 });
 
   useLayoutEffect(() => {
@@ -340,14 +340,15 @@ function TourStepView({ step, stepIndex, stepCount }: Readonly<{ step: TourStep;
   return (
     <>
       <Spotlight box={box} hasTarget={!!target} interactive={interactive} allowPageInteraction={!!step.allowPageInteraction} />
-      <div
+      {/* Non-modal: on interactive steps the user keeps working on the page. */}
+      <dialog
+        open
         ref={tooltipRef}
-        role="dialog"
         aria-labelledby={titleId}
         aria-describedby={contentId}
         tabIndex={-1}
         data-tour-tooltip
-        className="fixed z-[45] w-[360px] max-w-[calc(100vw-24px)] max-h-[calc(100dvh-24px)] space-y-3 overflow-y-auto rounded-xl border bg-card p-4 text-card-foreground shadow-xl outline-none transition-[top,left] duration-200 ease-out"
+        className="fixed inset-auto z-[45] m-0 w-[360px] max-w-[calc(100vw-24px)] max-h-[calc(100dvh-24px)] space-y-3 overflow-y-auto rounded-xl border bg-card p-4 text-card-foreground shadow-xl outline-none transition-[top,left] duration-200 ease-out"
         style={{ top: position.top, left: position.left, maxHeight: target && interactive ? '40dvh' : undefined }}
       >
         <div className="flex items-start justify-between gap-3">
@@ -383,7 +384,7 @@ function TourStepView({ step, stepIndex, stepCount }: Readonly<{ step: TourStep;
             </Button>
           )}
         </div>
-      </div>
+      </dialog>
     </>
   );
 }
@@ -391,8 +392,7 @@ function TourStepView({ step, stepIndex, stepCount }: Readonly<{ step: TourStep;
 function PausedTourNotice() {
   const { tour, resume, end } = useTour();
   return (
-    <div
-      role="status"
+    <output
       className="fixed bottom-4 right-4 z-[45] w-[320px] max-w-[calc(100vw-32px)] space-y-3 rounded-xl border bg-card p-4 text-card-foreground shadow-xl"
     >
       <div className="space-y-0.5">
@@ -403,7 +403,7 @@ function PausedTourNotice() {
         <Button variant="ghost" size="sm" onClick={end}>End tour</Button>
         <Button size="sm" onClick={resume}>Resume</Button>
       </div>
-    </div>
+    </output>
   );
 }
 

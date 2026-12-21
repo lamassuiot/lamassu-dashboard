@@ -42,7 +42,12 @@ interface TourContextValue {
 
 const TourContext = createContext<TourContextValue | null>(null);
 
-const normalizePath = (path: string) => (path.length > 1 ? path.replace(/\/+$/, '') : path);
+/** Drops trailing slashes, keeping the root path. */
+function normalizePath(path: string): string {
+  let end = path.length;
+  while (end > 1 && path[end - 1] === '/') end--;
+  return path.slice(0, end);
+}
 export const isSamePath = (a: string, b: string) => normalizePath(a) === normalizePath(b);
 
 function readActiveTour(): ActiveTour | null {
@@ -158,7 +163,7 @@ export function TourProvider({ tours, children }: Readonly<TourProviderProps>) {
 
   const back = useCallback(() => {
     const current = activeRef.current;
-    if (current && current.stepIndex > 0 && !step?.disableBack) goTo(current.tourId, current.stepIndex - 1, true, current.data);
+    if (current?.stepIndex && !step?.disableBack) goTo(current.tourId, current.stepIndex - 1, true, current.data);
   }, [goTo, step]);
 
   const end = useCallback(() => {

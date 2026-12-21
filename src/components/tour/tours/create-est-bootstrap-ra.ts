@@ -47,7 +47,7 @@ export const createEstBootstrapRaTour: TourDefinition = {
     },
     {
       id: 'bootstrap-client-auth', ...FORM, target: '[data-tour="enrollment-client-certificate-toggle"]', spotlightPadding: SECTION_PADDING, placement: 'left', interactive: true, allowPageInteraction: true,
-      isComplete: () => document.querySelector('#enrollment-client-certificate')?.getAttribute('data-state') === 'checked' && document.querySelector('#enrollment-webhook')?.getAttribute('data-state') === 'unchecked',
+      isComplete: () => document.querySelector<HTMLElement>('#enrollment-client-certificate')?.dataset.state === 'checked' && document.querySelector<HTMLElement>('#enrollment-webhook')?.dataset.state === 'unchecked',
       pendingHint: 'Enable client certificate authentication and disable the webhook to continue.',
       title: 'Require a bootstrap certificate', content: 'Enable Require client certificate and leave the external webhook off for this guide. Each device authenticates its first enrollment request with its existing bootstrap certificate.',
     },
