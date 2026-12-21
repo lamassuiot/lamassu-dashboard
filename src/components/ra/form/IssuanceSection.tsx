@@ -44,7 +44,7 @@ export function IssuanceSection({ values, update, issues, touch, deps, inlinePro
       description="Which CA signs device certificates, and with which profile."
       issues={listedIssues(issues, ['enrollmentCa', 'issuanceProfileId'])}
     >
-      <div className="space-y-2">
+      <div className="space-y-2" data-tour="ra-enrollment-ca" data-selected={!!enrollmentCa}>
         <div className="flex items-end justify-between gap-2">
           <div>
             <Label htmlFor="enrollmentCa">Enrollment CA</Label>
@@ -85,6 +85,7 @@ export function IssuanceSection({ values, update, issues, touch, deps, inlinePro
         {caError && <FormFieldError id="enrollmentCa-error" title={caError} />}
       </div>
 
+      <div data-tour="ra-issuance-profile">
       <RaFieldGroup title="Issuance profile">
         <ChoiceList<IssuanceProfileMode>
           name="issuanceProfileMode"
@@ -132,6 +133,7 @@ export function IssuanceSection({ values, update, issues, touch, deps, inlinePro
           </Form>
         )}
       </RaFieldGroup>
+      </div>
 
       <CaSelectorModal
         id="enrollmentCaPicker"

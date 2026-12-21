@@ -191,10 +191,10 @@ const BACKDROP_COLOR = 'rgb(0 0 0 / 0.7)';
  * border radius, so the hole has the element's exact shape; four transparent panels around it block clicks outside the target,
  * and the hole itself stays clickable only on interactive steps.
  */
-function Spotlight({ box, hasTarget, interactive }: Readonly<{ box: Box | null; hasTarget: boolean; interactive: boolean }>) {
+function Spotlight({ box, hasTarget, interactive, allowPageInteraction }: Readonly<{ box: Box | null; hasTarget: boolean; interactive: boolean; allowPageInteraction: boolean }>) {
   if (!box) {
     // An interactive step whose element is not on screen (loading, progress or error states) blocks nothing.
-    if (hasTarget && interactive) return null;
+    if (allowPageInteraction || (hasTarget && interactive)) return null;
     return <div className="fixed inset-0 z-40" style={{ backgroundColor: BACKDROP_COLOR }} aria-hidden />;
   }
 
@@ -206,14 +206,16 @@ function Spotlight({ box, hasTarget, interactive }: Readonly<{ box: Box | null; 
 
   return (
     <div aria-hidden>
-      <div className={blocker} style={{ top: 0, left: 0, right: 0, height: top }} />
-      <div className={blocker} style={{ top: bottom, left: 0, right: 0, bottom: 0 }} />
-      <div className={blocker} style={{ top, left: 0, width: left, height: bottom - top }} />
-      <div className={blocker} style={{ top, left: right, right: 0, height: bottom - top }} />
+      {!allowPageInteraction && <>
+        <div className={blocker} style={{ top: 0, left: 0, right: 0, height: top }} />
+        <div className={blocker} style={{ top: bottom, left: 0, right: 0, bottom: 0 }} />
+        <div className={blocker} style={{ top, left: 0, width: left, height: bottom - top }} />
+        <div className={blocker} style={{ top, left: right, right: 0, height: bottom - top }} />
+      </>}
       <div
         className={cn(
           'fixed z-40 transition-all duration-200 ease-out',
-          interactive ? 'pointer-events-none' : 'pointer-events-auto',
+          interactive || allowPageInteraction ? 'pointer-events-none' : 'pointer-events-auto',
         )}
         style={{
           top: box.top,
@@ -300,7 +302,7 @@ function TourStepView({ step, stepIndex, stepCount }: Readonly<{ step: TourStep;
 
   return (
     <>
-      <Spotlight box={box} hasTarget={!!target} interactive={interactive} />
+      <Spotlight box={box} hasTarget={!!target} interactive={interactive} allowPageInteraction={!!step.allowPageInteraction} />
       <div
         ref={tooltipRef}
         role="dialog"

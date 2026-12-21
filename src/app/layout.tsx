@@ -42,7 +42,7 @@ import { ThemeToggle } from '@/components/shared/ThemeToggle';
 import { useConfig } from '@/contexts/ConfigContext';
 import { IdentifierDisplayProvider, useIdentifierDisplay } from '@/contexts/IdentifierDisplayContext';
 import { useUIPreferences, type UIFontFamily } from '@/contexts/UIPreferencesContext';
-import { FileText, Landmark, HomeIcon, ChevronsLeft, ChevronsRight, Router, KeyRound, ScrollTextIcon, LogIn, LogOut, Loader2, Cpu, Info, BellRing, User, Blocks, Binary, PlaySquare, Layers, ClipboardCheck, ClipboardList, Workflow, BookOpen, Lock, UserCheck, TestTube2, Copy, Check, Type, ZoomIn, Minus, Plus, ShieldCheck } from 'lucide-react';
+import { FileText, Landmark, HomeIcon, ChevronsLeft, ChevronsRight, Router, KeyRound, ScrollTextIcon, LogIn, LogOut, Loader2, Cpu, Info, BellRing, User, Blocks, Binary, PlaySquare, Layers, ClipboardCheck, ClipboardList, Workflow, BookOpen, Lock, UserCheck, TestTube2, Copy, Check, Type, ZoomIn, Minus, Plus, ShieldCheck, Compass } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
@@ -289,6 +289,7 @@ const MainLayoutContent = ({ children, isWizardMode, globalCapabilities, matched
   } = useUIPreferences();
   const pathname = usePathname();
   const router = useRouter();
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isSystemInfoOpen, setIsSystemInfoOpen] = useState(false);
   const [avatarError, setAvatarError] = useState(false);
@@ -422,9 +423,9 @@ const MainLayoutContent = ({ children, isWizardMode, globalCapabilities, matched
           <div className="flex items-center gap-4">
             {!isWizardMode && terminalTrigger}
             <ThemeToggle />
-            <DropdownMenu>
+            <DropdownMenu open={isProfileMenuOpen} onOpenChange={setIsProfileMenuOpen}>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="flex items-center gap-2 p-1 h-auto text-header-foreground hover:bg-header/80 hover:text-header-foreground">
+                <Button variant="ghost" onPointerEnter={(event) => { if (event.pointerType === 'mouse') setIsProfileMenuOpen(true); }} className="flex items-center gap-2 p-1 h-auto text-header-foreground hover:bg-header/80 hover:text-header-foreground">
                   <span className='hidden sm:inline'>{user?.profile.name || user?.profile.email}</span>
                   {user?.profile.picture && !avatarError ? (
                     <Image
@@ -525,6 +526,10 @@ const MainLayoutContent = ({ children, isWizardMode, globalCapabilities, matched
                   </DropdownMenuSubContent>
                 </DropdownMenuSub>
                 <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => router.push('/welcome-tour')}>
+                  <Compass className="mr-2 h-4 w-4" />
+                  <span>Welcome Tour</span>
+                </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setIsProfileModalOpen(true)}>
                   <User className="mr-2 h-4 w-4" />
                   <span>Profile / Token Claims</span>

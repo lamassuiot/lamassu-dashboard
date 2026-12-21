@@ -27,10 +27,14 @@ export interface TourStep {
    * `advanceWhen`. While the target is missing (e.g. the page shows a progress or error state) nothing is blocked.
    */
   interactive?: boolean;
+  /** Keep the rest of the page usable while highlighting the target (e.g. to correct form errors). */
+  allowPageInteraction?: boolean;
   /** Clicking inside the target moves to the next step (e.g. a button that navigates). */
   advanceOnClick?: boolean;
   /** Reaching this pathname moves to the next step (e.g. the redirect after a successful submit). */
   advanceOnRoute?: string;
+  /** Optional boolean navigation-state flag required before advancing on a route change. */
+  advanceOnRouteState?: string;
   /** The tour moves to the next step as soon as this returns true (e.g. a result appears on the same page). */
   advanceWhen?: (data: TourData) => boolean;
   /** Next stays disabled until this returns true. Re-evaluated on input and periodically. */

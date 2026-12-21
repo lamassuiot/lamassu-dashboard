@@ -260,3 +260,71 @@ describe('placeTooltip', () => {
     expect(placeTooltip(footer, tooltip, 'top', viewport, button)).toEqual({ top: 288, left: 650 });
   });
 });
+
+describe('security and authorization tour', () => {
+  it('navigates through principals, policies, and the authorization test', async () => {
+    const { securityTour } = await import('./tours/chapters');
+    function StartSecurityTour() {
+      const { start } = useTour();
+      return <button onClick={() => start(securityTour.id)}>Start security tour</button>;
+    }
+    sessionStorage.clear();
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <TourProvider tours={[securityTour]}>
+          <StartSecurityTour />
+          <Location />
+          <TourOverlay />
+        </TourProvider>
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByText('Start security tour'));
+    await screen.findByRole('dialog', { name: 'Principals' });
+    expect(screen.getByTestId('location')).toHaveTextContent('/authz/principals');
+    fireEvent.click(nextButton());
+    await screen.findByRole('dialog', { name: 'Policies' });
+    expect(screen.getByTestId('location')).toHaveTextContent('/authz/policies');
+    fireEvent.click(nextButton());
+    await screen.findByRole('dialog', { name: 'Test authorization' });
+    expect(screen.getByTestId('location')).toHaveTextContent('/authz/test');
+    fireEvent.click(nextButton());
+    await screen.findByRole('dialog', { name: 'Review access' });
+    fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    sessionStorage.clear();
+  });
+});
+
+describe('route-gated tour steps', () => {
+  it('only advances after navigation with the required success state', async () => {
+    const gatedTour: TourDefinition = {
+      id: 'gated', title: 'Gated', steps: [
+        { id: 'submit-gated', route: '/form', title: 'Create item', content: 'Submit.', advanceOnRoute: '/list', advanceOnRouteState: 'created' },
+        { id: 'created', route: '/list', title: 'Item created', content: 'Done.' },
+      ],
+    };
+    function ControlsForGatedTour() {
+      const { start } = useTour();
+      const navigate = useNavigate();
+      return <>
+        <button onClick={() => start('gated')}>Start gated tour</button>
+        <button onClick={() => navigate('/list')}>Leave without saving</button>
+        <button onClick={() => navigate('/list', { state: { created: true } })}>Save item</button>
+      </>;
+    }
+    sessionStorage.clear();
+    render(<MemoryRouter initialEntries={['/form']}><TourProvider tours={[gatedTour]}>
+      <ControlsForGatedTour /><TourOverlay />
+    </TourProvider></MemoryRouter>);
+    fireEvent.click(screen.getByText('Start gated tour'));
+    await screen.findByRole('dialog', { name: 'Create item' });
+    fireEvent.click(screen.getByText('Leave without saving'));
+    expect(await screen.findByText('Gated paused')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Item created' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Resume' }));
+    await screen.findByRole('dialog', { name: 'Create item' });
+    fireEvent.click(screen.getByText('Save item'));
+    expect(await screen.findByRole('dialog', { name: 'Item created' })).toBeInTheDocument();
+    sessionStorage.clear();
+  });
+});

@@ -193,7 +193,7 @@ export default function PrincipalsPage() {
             <UserCheck className="h-8 w-8 text-primary" />
           </div>
           <div>
-            <h1 className="text-2xl font-headline font-semibold">Principals</h1>
+            <h1 data-tour="authz-principals" className="text-2xl font-headline font-semibold">Principals</h1>
             <p className="text-sm text-muted-foreground mt-1">
               Manage authentication principals and identities used in authorization policies.
             </p>

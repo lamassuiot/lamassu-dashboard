@@ -353,7 +353,7 @@ export default function AuthorizationTestPage() {
             <TestTube2 className="h-8 w-8 text-primary" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold">Authorization Test</h1>
+            <h1 data-tour="authz-test" className="text-2xl font-bold">Authorization Test</h1>
             <p className="text-sm text-muted-foreground mt-1">Test authorization rules and policies.</p>
           </div>
         </div>

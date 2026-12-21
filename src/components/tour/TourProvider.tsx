@@ -1,7 +1,8 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { usePathname, useRouter } from '@/lib/router';
+import { useLocation } from 'react-router';
+import { useRouter } from '@/lib/router';
 import type { TourData, TourDefinition, TourStep } from './types';
 
 const ACTIVE_TOUR_KEY = 'lamassu-active-tour';
@@ -86,7 +87,7 @@ interface TourProviderProps {
 
 export function TourProvider({ tours, children }: Readonly<TourProviderProps>) {
   const router = useRouter();
-  const pathname = usePathname();
+  const { pathname, state: navigationState } = useLocation();
   const pathnameRef = useRef(pathname);
   pathnameRef.current = pathname;
 
@@ -153,10 +154,11 @@ export function TourProvider({ tours, children }: Readonly<TourProviderProps>) {
 
   // Steps such as "submit the form" finish when the app redirects to a given page.
   useEffect(() => {
-    if (active && step?.advanceOnRoute && isSamePath(pathname, step.advanceOnRoute)) {
+    if (active && step?.advanceOnRoute && isSamePath(pathname, step.advanceOnRoute) &&
+      (!step.advanceOnRouteState || navigationState?.[step.advanceOnRouteState] === true)) {
       goTo(active.tourId, active.stepIndex + 1, false, active.data);
     }
-  }, [active, step, pathname, goTo]);
+  }, [active, step, pathname, navigationState, goTo]);
 
   const offRoute = !!step?.route && !isSamePath(pathname, step.route);
   const [isPaused, setIsPaused] = useState(false);
