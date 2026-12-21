@@ -197,6 +197,9 @@ importers:
       '@lamassuiot/ui':
         specifier: workspace:*
         version: link:packages/ui
+      '@lapo/asn1js':
+        specifier: ^2.1.0
+        version: 2.1.4
       '@module-federation/runtime':
         specifier: ^2.9.3
         version: 2.9.7
@@ -1447,6 +1450,11 @@ packages:
     engines: {node: '>= 10.16.0'}
     peerDependencies:
       jsep: ^0.4.0||^1.0.0
+
+  '@lapo/asn1js@2.1.4':
+    resolution: {integrity: sha512-428GBNZX2P2M2nEGnG+Rv0UGru5SPgOzkg8TZYip96rNA/6nE0Yody4KIeiqGQTrseyG2/w4T2Jqx0JNbYa2qA==}
+    engines: {node: '>=14.6.0'}
+    hasBin: true
 
   '@lezer/common@1.5.6':
     resolution: {integrity: sha512-NZxu3q49ck+YYbEJPuIPIyFP37XneBvzPIarBHEXBLBVfkZqQieZ/Y2boYnGNYtmjpOZLnAKs/lwqtmDpi365w==}
@@ -7329,6 +7337,8 @@ snapshots:
   '@jsep-plugin/regex@1.1.0(jsep@1.6.0)':
     dependencies:
       jsep: 1.6.0
+
+  '@lapo/asn1js@2.1.4': {}
 
   '@lezer/common@1.5.6': {}
 

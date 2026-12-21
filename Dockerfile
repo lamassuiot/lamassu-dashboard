@@ -33,14 +33,14 @@ WORKDIR /opt/wisp
 COPY wisp/package.json wisp/package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 
-# Stage 3: Debian image of the browser terminal, from the unkernel release pinned in package.json
-# (src/components/terminal/unkernel/sdk.ts reads it at /terminal/debian.erofs). Checked against the
-# release's SHA-256: update both together.
+# Stage 3: Debian image of the browser terminal (src/components/terminal/unkernel/sdk.ts reads it at
+# /terminal/debian.erofs). The unkernel release, SHA-256 and size are pinned in
+# src/components/terminal/debian-image.json; the same script provides the image for `pnpm run dev`.
 FROM node:26-alpine AS distro
-ARG UNKERNEL_RELEASE=v0.2.0-261119-97d7945
-ARG DEBIAN_EROFS_SHA256=063ec61c7db829c2769f6d6b5ea50e2de183fdc726150958a0439b13686914ff
-RUN wget -q -O /debian.erofs "https://github.com/pithings/unkernel/releases/download/${UNKERNEL_RELEASE}/debian.erofs" && \
-    echo "${DEBIAN_EROFS_SHA256}  /debian.erofs" | sha256sum -c -
+WORKDIR /distro
+COPY scripts/fetch-terminal-image.mjs scripts/
+COPY src/components/terminal/debian-image.json src/components/terminal/
+RUN node scripts/fetch-terminal-image.mjs --out /debian.erofs
 
 # Stage 4: Serve the static files with Nginx
 FROM nginx:stable-alpine
