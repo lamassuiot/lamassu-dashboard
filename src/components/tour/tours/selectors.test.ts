@@ -6,7 +6,10 @@ import { TOURS } from './index';
 // not break any page test, yet leaves its tour stuck on a step; this test keeps both sides in sync. It reads the
 // sources, so it cannot tell whether a render condition holds, nor which value an attribute bound to an expression
 // takes. Steps that wait for the page therefore read markers the app sets itself (`data-selected`,
-// `data-auth-mode`), not state that a UI library renders at runtime, and the components' tests check their values.
+// `data-auth-mode`), not state that a UI library renders at runtime. The expression-bound values the guides rely on
+// are checked by tests that render the real components: the method options in `method-steps.test.tsx`, the RA
+// protocol and auth mode in the `ProtocolSection` and `EstAuthSettingsEditor` tests. `data-ca-actions` takes the
+// CA ID from the guide's data.
 
 const tourSources = import.meta.glob<string>('./*.ts', { query: '?raw', import: 'default', eager: true });
 /** App sources by path. The tour folder is left out: its step lists quote every marker. */
