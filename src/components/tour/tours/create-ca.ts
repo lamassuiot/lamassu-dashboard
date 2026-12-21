@@ -1,6 +1,6 @@
 import { displayedTextMatches, inputValueMatches, noInvalidFieldsIn } from '../conditions';
 import type { TourData, TourDefinition } from '../types';
-import { ISSUE_CERTIFICATE_TOUR_ID } from './issue-certificate';
+import { ISSUANCE_TOUR_ID } from './issue-certificate';
 import { CA_LIST, SECTION_PADDING, actionsButtonOf } from './shared';
 
 export const CREATE_CA_TOUR_ID = 'create-ca';
@@ -26,7 +26,7 @@ const createdCaName = (data: TourData) => data.caName || 'Your new CA';
 export const createCaTour: TourDefinition = {
   id: CREATE_CA_TOUR_ID,
   title: 'Create a CA',
-  nextTourId: ISSUE_CERTIFICATE_TOUR_ID,
+  nextTourId: ISSUANCE_TOUR_ID,
   steps: [
     {
       id: 'intro',

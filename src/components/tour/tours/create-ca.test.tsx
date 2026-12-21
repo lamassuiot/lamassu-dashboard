@@ -5,7 +5,7 @@ import { TourProvider } from '../TourProvider';
 import { TourOverlay } from '../TourOverlay';
 import type { TourDefinition } from '../types';
 import { createCaTour } from './create-ca';
-import { issueCertificateTour } from './issue-certificate';
+import { issuanceTour } from './issue-certificate';
 
 const list = '/certificate-authorities';
 const issue = list + '/issue-certificate?caId=';
@@ -25,7 +25,7 @@ function Controls() {
 function renderGuide(url: string) {
   return render(
     <MemoryRouter initialEntries={[url]}>
-      <TourProvider tours={[createCaTour, issueCertificateTour]}>
+      <TourProvider tours={[createCaTour, issuanceTour]}>
         <Controls />
         <TourOverlay />
       </TourProvider>
@@ -80,7 +80,7 @@ describe('Certificate issuance guide', () => {
   afterEach(() => sessionStorage.clear());
 
   it('stays on the CA handed over by the creation guide and keeps its URL when another CA is opened', async () => {
-    restoreStep(issueCertificateTour, 'choose-ca');
+    restoreStep(issuanceTour, 'choose-ca');
     renderGuide(list);
     fireEvent.click(screen.getByText('New CA'));
     await screen.findByText('Generate the key in your browser');
@@ -95,14 +95,14 @@ describe('Certificate issuance guide', () => {
   });
 
   it('follows whichever CA the user picks when started on its own', async () => {
-    restoreStep(issueCertificateTour, 'choose-ca', {});
+    restoreStep(issuanceTour, 'choose-ca', {});
     renderGuide(list);
     fireEvent.click(screen.getByText('Other CA'));
     expect(await screen.findByText(/signed by the CA you selected/)).toBeInTheDocument();
   });
 
   it('restores the method chooser when reloading an unfinished issuance form', async () => {
-    restoreStep(issueCertificateTour, 'issue-method');
+    restoreStep(issuanceTour, 'issue-method');
     const page = renderGuide(issue + 'new');
     fireEvent.click(screen.getByText('Generate'));
     await screen.findByText('Certificate subject');
@@ -113,7 +113,7 @@ describe('Certificate issuance guide', () => {
   });
 
   it('does not restore the transient download step when the result is gone', () => {
-    restoreStep(issueCertificateTour, 'cert-issued');
+    restoreStep(issuanceTour, 'cert-issued');
     const page = renderGuide(issue + 'new');
     expect(screen.getByText('Certificate issued')).toBeInTheDocument();
     page.unmount();
@@ -122,6 +122,6 @@ describe('Certificate issuance guide', () => {
   });
 
   it('allows form corrections when submitting', () => {
-    expect(issueCertificateTour.steps.find(step => step.id === 'cert-submit')?.allowPageInteraction).toBe(true);
+    expect(issuanceTour.steps.find(step => step.id === 'cert-submit')?.allowPageInteraction).toBe(true);
   });
 });

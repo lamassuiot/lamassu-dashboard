@@ -2,7 +2,7 @@ import { inputValueMatches, noInvalidFieldsIn } from '../conditions';
 import type { TourData, TourDefinition } from '../types';
 import { CA_LIST, SECTION_PADDING, actionsButtonOf } from './shared';
 
-export const ISSUE_CERTIFICATE_TOUR_ID = 'issue-certificate';
+export const ISSUANCE_TOUR_ID = 'issue-certificate';
 
 const CA_ISSUE = '/certificate-authorities/issue-certificate';
 const ISSUE_FORM = {
@@ -26,8 +26,8 @@ const signingCaName = (data: TourData) => data.caName || 'the CA you selected';
  * Issues a certificate from a CA with a key pair generated in the browser. Started after the CA creation guide,
  * it points at the new CA; on its own, the user picks any active CA.
  */
-export const issueCertificateTour: TourDefinition = {
-  id: ISSUE_CERTIFICATE_TOUR_ID,
+export const issuanceTour: TourDefinition = {
+  id: ISSUANCE_TOUR_ID,
   title: 'Issue a certificate',
   steps: [
     {
@@ -70,7 +70,7 @@ export const issueCertificateTour: TourDefinition = {
       placement: 'left',
       interactive: true,
       isComplete: inputValueMatches('#commonName', value => value.trim().length > 0),
-      pendingHint: 'Type a Common Name to continue.',
+      pendingHint: 'Type a Common Name to continue. If the form asks for a CSR instead, click Change method and choose Generate Key & CSR In Browser.',
       title: 'Certificate subject',
       content: 'Enter the Common Name, for example a device ID or a host name. Add Subject Alternative Names (DNS names, IPs) if the certificate is for a server. The other fields are optional.',
     },

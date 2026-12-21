@@ -568,7 +568,8 @@ export default function IssueCertificateFormClient() {
                       : 'Upload or paste an existing CSR. The subject and public key will be read from it.'}
                   </p>
                 </div>
-                <div className="space-y-4 lg:col-span-2" data-tour="cert-subject">
+                {/* Only the generate mode has the fields the guided tour asks for; in upload mode the tour leaves the page free. */}
+                <div className="space-y-4 lg:col-span-2" data-tour={issuanceMode === 'generate' ? 'cert-subject' : undefined}>
                   {issuanceMode === 'generate' ? (
                     <>
                       <div className="space-y-1.5">

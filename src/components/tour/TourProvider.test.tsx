@@ -344,6 +344,42 @@ describe('route-gated tour steps', () => {
     expect(screen.getByText('Item item-7 is ready.')).toBeInTheDocument();
     sessionStorage.clear();
   });
+
+  it('does not take an old success entry of the history for a new submit', async () => {
+    const gatedTour: TourDefinition = {
+      id: 'gated', title: 'Gated', steps: [
+        { id: 'submit-gated', route: '/form', title: 'Create item', content: 'Submit.', advanceOnRoute: '/list', advanceOnRouteState: 'created' },
+        { id: 'created', route: '/list', title: 'Item created', content: 'Done.' },
+      ],
+    };
+    function ControlsForGatedTour() {
+      const { start } = useTour();
+      const navigate = useNavigate();
+      return <>
+        <button onClick={() => start('gated')}>Start gated tour</button>
+        <button onClick={() => navigate('/list', { state: { created: true } })}>Save item</button>
+        <button onClick={() => navigate(-1)}>Go back</button>
+      </>;
+    }
+    sessionStorage.clear();
+    render(<MemoryRouter initialEntries={['/form']}><TourProvider tours={[gatedTour]}>
+      <ControlsForGatedTour /><TourOverlay />
+    </TourProvider></MemoryRouter>);
+    fireEvent.click(screen.getByText('Start gated tour'));
+    await screen.findByRole('dialog', { name: 'Create item' });
+    fireEvent.click(screen.getByText('Save item'));
+    await screen.findByRole('dialog', { name: 'Item created' });
+    fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
+
+    // Retake the guide from the list and go back to the list entry of the first, real creation.
+    fireEvent.click(screen.getByText('Start gated tour'));
+    await screen.findByRole('dialog', { name: 'Create item' });
+    fireEvent.click(screen.getByText('Go back'));
+    expect(await screen.findByText('Gated paused')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Item created' })).not.toBeInTheDocument();
+    sessionStorage.clear();
+    localStorage.clear();
+  });
 });
 
 describe('Revealed UI', () => {

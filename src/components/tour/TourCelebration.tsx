@@ -29,16 +29,23 @@ interface Piece {
   tiltSpeed: number;
 }
 
-/** Uniform values in [0, 1); crypto avoids weak-PRNG warnings for what is only decoration. */
-function randomUnits(count: number): () => number {
-  const values = crypto.getRandomValues(new Uint32Array(count));
-  let index = 0;
-  return () => values[index++ % count] / 2 ** 32;
+/**
+ * Values in [0, 1) from a small seeded generator (mulberry32). The confetti is decoration: it only needs to look
+ * random, not to be unpredictable.
+ */
+function seededRandom(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let mixed = Math.imul(state ^ (state >>> 15), state | 1);
+    mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61);
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
 /** Two cannons in the bottom corners fire confetti up and towards the center of the screen. */
 function launchPieces(width: number, height: number): Piece[] {
-  const random = randomUnits(PIECES_PER_CANNON * 2 * 9);
+  const random = seededRandom(Date.now());
   const between = (min: number, max: number) => min + random() * (max - min);
   const pieces: Piece[] = [];
   for (const direction of [1, -1]) {

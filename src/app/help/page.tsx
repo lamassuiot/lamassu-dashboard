@@ -5,7 +5,7 @@ import { ListPageHero } from '@/components/shared/ListPageHero';
 import { OptionCard } from '@/components/shared/OptionCard';
 import { Button } from '@/components/ui/button';
 import { hasCompletedTour, resetTourProgress, useTour } from '@/components/tour/TourProvider';
-import { CREATE_CA_TOUR_ID, CREATE_EST_BOOTSTRAP_RA_TOUR_ID, CROSS_SIGN_CA_TOUR_ID, HOME_TOUR_ID, ISSUE_CERTIFICATE_TOUR_ID } from '@/components/tour/tours';
+import { CREATE_CA_TOUR_ID, CREATE_EST_BOOTSTRAP_RA_TOUR_ID, CROSS_SIGN_CA_TOUR_ID, HOME_TOUR_ID, ISSUANCE_TOUR_ID } from '@/components/tour/tours';
 import { sileo } from '@/lib/toast';
 
 interface TourModule {
@@ -28,7 +28,7 @@ const TOUR_MODULES: TourModule[] = [
     description: 'Create Certification Authorities and issue certificates from them.',
     tours: [
       { id: CREATE_CA_TOUR_ID, title: 'Create a CA', description: 'Create a Certification Authority whose private key is kept by the KMS.', icon: Landmark },
-      { id: ISSUE_CERTIFICATE_TOUR_ID, title: 'Issue a certificate', description: 'Issue a certificate from one of your CAs with a key generated in your browser.', icon: FilePlus2 },
+      { id: ISSUANCE_TOUR_ID, title: 'Issue a certificate', description: 'Issue a certificate from one of your CAs with a key generated in your browser.', icon: FilePlus2 },
       { id: CROSS_SIGN_CA_TOUR_ID, title: 'Cross-sign a CA', description: 'Have one CA sign another, for example to move to a new root without reissuing certificates.', icon: Signature },
     ],
   },

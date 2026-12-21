@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { useRouter } from '@/lib/router';
 import type { TourData, TourDefinition, TourStep } from './types';
 
@@ -122,8 +122,15 @@ interface TourProviderProps {
   children: React.ReactNode;
 }
 
+/** The navigation state without the given success flag; scroll is kept, since only the state changes. */
+function withoutFlag(state: unknown, flag: string): Record<string, unknown> {
+  const entries = state && typeof state === 'object' ? Object.entries(state).filter(([key]) => key !== flag) : [];
+  return { ...Object.fromEntries(entries), preserveScroll: true };
+}
+
 export function TourProvider({ tours, children }: Readonly<TourProviderProps>) {
   const router = useRouter();
+  const navigate = useNavigate();
   const { pathname, search, state: navigationState } = useLocation();
   const pathnameRef = useRef(pathname);
   pathnameRef.current = pathname;
@@ -206,10 +213,14 @@ export function TourProvider({ tours, children }: Readonly<TourProviderProps>) {
   useEffect(() => {
     if (active && reachedDestination) {
       goTo(active.tourId, active.stepIndex + 1, false, captureFrom(active, navigationState));
+      // The success flag stays in this history entry. Drop it, so returning to the entry later (e.g. from the
+      // back-button menu) cannot pass for another successful submit.
+      const flag = step?.advanceOnRouteState;
+      if (flag) navigate(pathname + search, { replace: true, state: withoutFlag(navigationState, flag) });
     } else if (offRoute) {
       setActive(restorableTour(active, tour, step));
     }
-  }, [active, tour, step, reachedDestination, offRoute, navigationState, goTo, captureFrom]);
+  }, [active, tour, step, reachedDestination, offRoute, navigationState, goTo, captureFrom, navigate, pathname, search]);
 
   // Pages such as certificate issuance need their query string (`?caId=`), so Resume returns to the full URL.
   const url = pathname + search;
