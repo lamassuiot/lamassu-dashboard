@@ -19,12 +19,15 @@ export function ProtocolSection({ values, update }: RaSectionProps) {
       title="Protocol"
       description="The enrollment protocol devices use to talk to this Registration Authority."
     >
-      <ChoiceList<RaProtocol>
-        name="protocol"
-        value={values.protocol}
-        onChange={protocol => update({ protocol })}
-        options={protocolOptions}
-      />
+      {/* The guided RA setup checks that EST is selected. */}
+      <div data-tour="ra-protocol" data-selected={values.protocol === 'EST_RFC7030'}>
+        <ChoiceList<RaProtocol>
+          name="protocol"
+          value={values.protocol}
+          onChange={protocol => update({ protocol })}
+          options={protocolOptions}
+        />
+      </div>
     </RaFormSection>
   );
 }

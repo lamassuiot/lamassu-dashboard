@@ -111,7 +111,8 @@ export function EstAuthSettingsEditor({
   const webhookConfigErrors = includesWebhook ? getWebhookAuthOptionErrors(webhookConfig) : [];
 
   return (
-    <div className="space-y-4">
+    // The guided RA setup reads the auth mode from this marker.
+    <div className="space-y-4" data-tour={`${idPrefix}-auth`} data-auth-mode={value.auth_mode}>
       <div className="divide-y">
         <SettingToggleGroup
           id={`${idPrefix}-client-certificate`}
@@ -120,7 +121,7 @@ export function EstAuthSettingsEditor({
           checked={includesClientCertificate}
           onCheckedChange={(checked) => onChange({ ...value, auth_mode: authModeFor(checked, includesWebhook) })}
         >
-          <div className="space-y-2">
+          <div className="space-y-2" data-tour={`${idPrefix}-validation-cas`} data-selected={clientSettings.validation_cas.length > 0}>
             <Label>Validation CAs</Label>
             {showsImplicitEnrollmentCa ? (
               <>

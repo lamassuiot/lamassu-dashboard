@@ -337,7 +337,7 @@ export default function RegistrationAuthoritiesPage() {
           <Button onClick={handleRefresh} variant="secondary" disabled={isLoading}>
             <RefreshCw className={cn("mr-2 h-4 w-4", isLoading && "animate-spin")} /> Refresh
           </Button>
-          <Button variant="default" onClick={handleCreateNewRAClick}>
+          <Button variant="default" onClick={handleCreateNewRAClick} data-tour="ra-create">
             <PlusCircle className="mr-2 h-4 w-4" /> Create New RA
           </Button>
         </div>

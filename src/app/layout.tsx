@@ -9,7 +9,7 @@ import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { ConfigProvider } from '@/contexts/ConfigContext';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import Link from '@/components/shared/RouterLink';
 import { usePathname, useRouter } from '@/lib/router';
 import { getPrincipal } from '@/lib/authz-api';
@@ -34,12 +34,15 @@ import {
   SidebarTrigger,
 } from '@/components/ui/sidebar';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { TourProvider, useTourReveals } from '@/components/tour/TourProvider';
+import { TourOverlay } from '@/components/tour/TourOverlay';
+import { TOURS } from '@/components/tour/tours';
 import { DashboardTerminal } from '@/components/terminal/DashboardTerminal';
 import { ThemeToggle } from '@/components/shared/ThemeToggle';
 import { useConfig } from '@/contexts/ConfigContext';
 import { IdentifierDisplayProvider, useIdentifierDisplay } from '@/contexts/IdentifierDisplayContext';
 import { useUIPreferences, type UIFontFamily } from '@/contexts/UIPreferencesContext';
-import { FileText, Landmark, HomeIcon, ChevronsLeft, ChevronsRight, Router, KeyRound, ScrollTextIcon, LogIn, LogOut, Loader2, Cpu, Info, BellRing, User, Blocks, Binary, PlaySquare, Layers, ClipboardCheck, ClipboardList, Workflow, BookOpen, Lock, UserCheck, TestTube2, Copy, Check, Type, ZoomIn, Minus, Plus, ShieldCheck, Braces } from 'lucide-react';
+import { FileText, Landmark, HomeIcon, ChevronsLeft, ChevronsRight, Router, KeyRound, ScrollTextIcon, LogIn, LogOut, Loader2, Cpu, Info, BellRing, User, Blocks, Binary, PlaySquare, Layers, ClipboardCheck, ClipboardList, Workflow, BookOpen, Lock, UserCheck, TestTube2, Copy, Check, Type, ZoomIn, Minus, Plus, ShieldCheck, Braces, Compass } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
@@ -273,6 +276,13 @@ interface MainLayoutContentProps {
   matchedPrincipalIds: string[];
 }
 
+/** The layout renders the tour provider itself, so it learns through this child whether a step reveals some UI. */
+function TourRevealListener({ name, onChange }: Readonly<{ name: string; onChange: (revealed: boolean) => void }>) {
+  const revealed = useTourReveals(name);
+  useEffect(() => onChange(revealed), [revealed, onChange]);
+  return null;
+}
+
 const MainLayoutContent = ({ children, isWizardMode, globalCapabilities, matchedPrincipalIds }: MainLayoutContentProps) => {
   const { user, logout } = useAuth();
   const { mode: identifierMode, toggleMode: toggleIdentifierMode, displayTime, toggleDisplayTime } = useIdentifierDisplay();
@@ -287,6 +297,37 @@ const MainLayoutContent = ({ children, isWizardMode, globalCapabilities, matched
   } = useUIPreferences();
   const pathname = usePathname();
   const router = useRouter();
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  // A tour step can hold the menu open to point at it; the menu is then shown, not used.
+  const [tourRevealsProfileMenu, setTourRevealsProfileMenu] = useState(false);
+  // With a mouse the profile menu opens on hover and closes shortly after the pointer leaves both the button
+  // and the menu; the delay lets the pointer cross the gap between them.
+  const profileMenuCloseTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const profileMenuTriggerRef = useRef<HTMLButtonElement>(null);
+  const cancelProfileMenuClose = () => clearTimeout(profileMenuCloseTimer.current);
+  const onProfileMenuPointerEnter = (event: React.PointerEvent) => {
+    if (event.pointerType !== 'mouse') return;
+    cancelProfileMenuClose();
+    setIsProfileMenuOpen(true);
+  };
+  const onProfileMenuPointerLeave = (event: React.PointerEvent) => {
+    if (event.pointerType !== 'mouse') return;
+    cancelProfileMenuClose();
+    profileMenuCloseTimer.current = setTimeout(() => setIsProfileMenuOpen(false), 250);
+  };
+  // The menu is already open from hovering, so a mouse click on the button keeps it open instead of toggling
+  // it closed. Radix skips its own toggle when the event is prevented; touch and keyboard keep the default.
+  const onProfileMenuPointerDown = (event: React.PointerEvent) => {
+    if (event.pointerType !== 'mouse' || event.button !== 0) return;
+    event.preventDefault();
+    cancelProfileMenuClose();
+    setIsProfileMenuOpen(true);
+  };
+  // The open menu treats a press on its own button as an outside click; the button handles it instead.
+  const onProfileMenuPointerDownOutside = (event: Event) => {
+    if (event.target instanceof Node && profileMenuTriggerRef.current?.contains(event.target)) event.preventDefault();
+  };
+  useEffect(() => () => clearTimeout(profileMenuCloseTimer.current), []);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isSystemInfoOpen, setIsSystemInfoOpen] = useState(false);
   const [avatarError, setAvatarError] = useState(false);
@@ -312,6 +353,15 @@ const MainLayoutContent = ({ children, isWizardMode, globalCapabilities, matched
     if (!item.uiAuthzCapabilities) return true;
     return hasCapability(globalCapabilities, item.uiAuthzCapabilities);
   }, [globalCapabilities]);
+
+  // A tour must not send the user to a page that immediately redirects them home.
+  const availableTours = useMemo(() => {
+    const items = navGroups.flatMap(group => group.items);
+    return TOURS.filter(tour => tour.steps.every(step => {
+      const item = step.route && findNavItemForPath(items, step.route);
+      return !item || isNavItemVisible(item);
+    }));
+  }, [navGroups, isNavItemVisible]);
 
   // Redirect to home if the current route requires a capability the user lacks
   useEffect(() => {
@@ -385,6 +435,8 @@ const MainLayoutContent = ({ children, isWizardMode, globalCapabilities, matched
   };
 
   return (
+    <TourProvider tours={availableTours}>
+    <TourRevealListener name="profile-menu" onChange={setTourRevealsProfileMenu} />
     <TooltipProvider>
     <SidebarProvider defaultOpen>
       <DashboardTerminal>{terminalTrigger => (
@@ -419,9 +471,10 @@ const MainLayoutContent = ({ children, isWizardMode, globalCapabilities, matched
           <div className="flex items-center gap-4">
             {!isWizardMode && terminalTrigger}
             <ThemeToggle />
-            <DropdownMenu>
+            {/* Not modal: a modal menu disables pointer events on the page, which would end the hover. */}
+            <DropdownMenu open={isProfileMenuOpen || tourRevealsProfileMenu} onOpenChange={setIsProfileMenuOpen} modal={false}>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="flex items-center gap-2 p-1 h-auto text-header-foreground hover:bg-header/80 hover:text-header-foreground">
+                <Button ref={profileMenuTriggerRef} variant="ghost" onPointerEnter={onProfileMenuPointerEnter} onPointerLeave={onProfileMenuPointerLeave} onPointerDown={onProfileMenuPointerDown} className="flex h-auto items-center gap-2 rounded-lg p-1 pl-2 text-header-foreground hover:bg-header-foreground/10 hover:text-header-foreground aria-expanded:bg-header-foreground/15 aria-expanded:text-header-foreground dark:hover:bg-header-foreground/10">
                   <span className='hidden sm:inline'>{user?.profile.name || user?.profile.email}</span>
                   {user?.profile.picture && !avatarError ? (
                     <Image
@@ -441,7 +494,16 @@ const MainLayoutContent = ({ children, isWizardMode, globalCapabilities, matched
                   )}
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-56" align="end">
+              <DropdownMenuContent
+                data-tour="profile-menu"
+                className="w-56"
+                align="end"
+                onPointerEnter={onProfileMenuPointerEnter}
+                onPointerLeave={onProfileMenuPointerLeave}
+                onPointerDownOutside={onProfileMenuPointerDownOutside}
+                // Opened by a tour step, the menu is only shown: it takes neither clicks nor the focus of the step card.
+                inert={tourRevealsProfileMenu}
+              >
                 <DropdownMenuLabel className="font-normal">
                   <div className="flex flex-col space-y-1">
                     <p className="text-sm font-medium leading-none">My Account</p>
@@ -522,6 +584,14 @@ const MainLayoutContent = ({ children, isWizardMode, globalCapabilities, matched
                   </DropdownMenuSubContent>
                 </DropdownMenuSub>
                 <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  data-tour="walkthroughs-menu-item"
+                  className={cn(tourRevealsProfileMenu && 'bg-accent text-accent-foreground')}
+                  onSelect={() => router.push('/help')}
+                >
+                  <Compass className="mr-2 h-4 w-4" />
+                  <span>Walkthroughs</span>
+                </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setIsProfileModalOpen(true)}>
                   <User className="mr-2 h-4 w-4" />
                   <span>Profile / Token Claims</span>
@@ -806,6 +876,8 @@ const MainLayoutContent = ({ children, isWizardMode, globalCapabilities, matched
       <SystemInfoDialog isOpen={isSystemInfoOpen} onOpenChange={setIsSystemInfoOpen} versionInfo={VERSION_INFO} />
     </SidebarProvider>
     </TooltipProvider>
+    {!isWizardMode && <TourOverlay />}
+    </TourProvider>
   );
 };
 

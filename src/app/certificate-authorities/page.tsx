@@ -20,6 +20,8 @@ import { ListPageHero, RefreshButton } from '@/components/shared/ListPageHero';
 import { CaFilterBar } from '@/components/shared/filters/CaFilterBar';
 import { ColumnSelector } from '@/components/ui/column-selector';
 import { useCaPageColumns } from '@/components/ca/ca-table-columns';
+import { TourLauncher } from '@/components/tour/TourLauncher';
+import { CREATE_CA_TOUR_ID } from '@/components/tour/tours';
 
 
 const CaHierarchyView = dynamic(() => 
@@ -136,10 +138,11 @@ export default function CertificateAuthoritiesPage() {
         description="Manage your Certification Authority configurations and trust stores."
       >
         <RefreshButton onClick={loadData} isLoading={isLoadingCas || isLoadingCryptoEngines} />
-        <Button variant="secondary" onClick={() => router.push('/certificate-authorities/cross-sign')}>
+        <Button variant="secondary" onClick={() => router.push('/certificate-authorities/cross-sign')} data-tour="cross-sign-button">
           <Signature className="mr-2 h-4 w-4" /> Cross Sign
         </Button>
-        <Button variant="default" onClick={handleCreateNewCAClick}>
+        <TourLauncher tourId={CREATE_CA_TOUR_ID} label="Guided setup" />
+        <Button variant="default" onClick={handleCreateNewCAClick} data-tour="create-ca-button">
           <PlusCircle className="mr-2 h-4 w-4" /> Create New CA
         </Button>
       </ListPageHero>

@@ -152,7 +152,7 @@ interface SettingToggleGroupProps extends SettingSwitchProps {
 export function SettingToggleGroup({ id, label, description, checked, onCheckedChange, children }: SettingToggleGroupProps) {
   return (
     <div className="space-y-4 py-4 first:pt-0 last:pb-0">
-      <div className="flex items-start justify-between gap-4">
+      <div data-tour={`${id}-toggle`} className="flex items-start justify-between gap-4">
         <div className="space-y-0.5">
           <Label htmlFor={id} className="font-medium">{label}</Label>
           <p id={`${id}-description`} className="text-xs text-muted-foreground">{description}</p>

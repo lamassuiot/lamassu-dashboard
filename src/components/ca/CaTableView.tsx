@@ -267,7 +267,7 @@ function CaActionsMenu({ ca, status }: Readonly<{ ca: CA; status: DisplayStatus 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Actions for ${ca.name}`}>
+        <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Actions for ${ca.name}`} data-ca-actions={ca.id}>
           <MoreVertical className="h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>

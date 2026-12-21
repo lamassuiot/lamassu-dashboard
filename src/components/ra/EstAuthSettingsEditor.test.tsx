@@ -99,4 +99,18 @@ describe('EstAuthSettingsEditor', () => {
     renderEditor({ value });
     expect(screen.getByText('Expired certificates will be accepted')).toBeTruthy();
   });
+
+  it('exposes the auth mode chosen with the switches for the guided RA setup', () => {
+    let value = createDefaultEstAuthSettings();
+    const { container, rerender } = renderEditor({ value, onChange: next => { value = next; } });
+    const marker = () => container.querySelector('[data-tour="test-auth"]')?.getAttribute('data-auth-mode');
+    expect(marker()).toBe('CLIENT_CERTIFICATE');
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Call external webhook' }));
+    rerender(
+      <EstAuthSettingsEditor idPrefix="test" value={value} onChange={() => {}} availableCAs={[]} allCryptoEngines={[]}
+        isLoadingCAs={false} errorCAs={null} loadCAsAction={() => {}} />,
+    );
+    expect(marker()).toBe('CLIENT_CERTIFICATE_AND_EXTERNAL_WEBHOOK');
+  });
 });

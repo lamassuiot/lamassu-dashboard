@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertTriangle, CheckCircle2, CircleDashed, Loader2, Save } from 'lucide-react';
@@ -47,6 +48,7 @@ import { RaFormHeader } from './RaFormHeader';
 import { ReenrollmentSection } from './ReenrollmentSection';
 import type { RaFormDependencies, RaSectionProps } from './types';
 import { FormPageSkeleton } from '@/components/shared/PageSkeletons';
+import type { RaCreatedState } from '@/lib/submit-redirect-state';
 
 /** Protocol-specific settings shown as tabs; the remaining sections are always visible above them. */
 const enrollmentTabs = [
@@ -122,6 +124,7 @@ function useRaFormDependencies(): RaFormDependencies {
 /** Create/edit form for a Registration Authority. Pass `raId` to edit an existing one. */
 export function RaForm({ raId }: { raId: string | null }) {
   const router = useRouter();
+  const navigate = useNavigate();
   const isEditMode = !!raId;
   const deps = useRaFormDependencies();
 
@@ -235,7 +238,7 @@ export function RaForm({ raId }: { raId: string | null }) {
         title: isEditMode ? 'Changes saved' : 'Registration Authority created',
         description: `"${payload.name}" ${isEditMode ? 'was updated' : 'is ready to enroll devices'}.`,
       });
-      if (!isEditMode) router.push('/registration-authorities');
+      if (!isEditMode) navigate('/registration-authorities', { state: { raCreated: true } satisfies RaCreatedState });
     } catch (error) {
       sileo.error({ title: 'Operation Failed', description: error instanceof Error ? error.message : String(error) });
     } finally {
@@ -312,7 +315,7 @@ export function RaForm({ raId }: { raId: string | null }) {
         </Tabs>
       </div>
 
-      <div className="sticky bottom-0 z-10 -mx-4 border-t bg-background/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/80 md:-mx-6 md:px-6">
+      <div data-tour="ra-submit" className="sticky bottom-0 z-10 -mx-4 border-t bg-background/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/80 md:-mx-6 md:px-6">
         <div className="mx-auto flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-2 lg:w-[80%]">
           <FooterStatus
             errorCount={errorCount}
