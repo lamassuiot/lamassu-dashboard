@@ -61,13 +61,13 @@ async function transformApiIssuedCertificateToLocal(apiCert: ApiIssuedCertificat
   // `bits` doubles as a parameter-set ID for composite/SLH-DSA keys — never a
   // literal bit count — so it must go through formatKmsKeyTypeDisplay rather
   // than being appended as "(N bit)".
-  let publicKeyAlgorithm: string;
+  let metadataAlgorithm: string;
   if (apiCert.key_metadata.bits) {
-    publicKeyAlgorithm = formatKmsKeyTypeDisplay(apiCert.key_metadata.type, apiCert.key_metadata.bits);
+    metadataAlgorithm = formatKmsKeyTypeDisplay(apiCert.key_metadata.type, apiCert.key_metadata.bits);
   } else if (apiCert.key_metadata.curve_name) {
-    publicKeyAlgorithm = `${apiCert.key_metadata.type} (${apiCert.key_metadata.curve_name})`;
+    metadataAlgorithm = `${apiCert.key_metadata.type} (${apiCert.key_metadata.curve_name})`;
   } else {
-    publicKeyAlgorithm = apiCert.key_metadata.type;
+    metadataAlgorithm = apiCert.key_metadata.type;
   }
 
   const subjectDisplay = apiCert.subject.common_name || `SN:${apiCert.serial_number}`;
@@ -101,13 +101,16 @@ async function transformApiIssuedCertificateToLocal(apiCert: ApiIssuedCertificat
   // Parse the PEM to extract additional details like OCSP URLs
   const parsedDetails = await parseCertificatePemDetails(pemData);
 
-  // Prefer the algorithm family derived from the certificate's actual public
-  // key OID: `key_metadata.type` can report "0" (unknown) for composite
-  // keys due to a backend gap, while the OID parsed straight from the PEM
-  // is always authoritative.
-  const algorithmFamily = parsedDetails.publicKeyAlgorithm && parsedDetails.publicKeyAlgorithm !== 'N/A'
-    ? getAlgorithmFamily(parsedDetails.publicKeyAlgorithm)
-    : getAlgorithmFamily(publicKeyAlgorithm);
+  // Prefer the algorithm derived from the certificate's actual public key OID:
+  // `key_metadata.type` can report "0" (unknown) for composite and ML-KEM keys
+  // due to a backend gap, while the OID parsed straight from the PEM is always
+  // authoritative.
+  const parsedAlgorithm = parsedDetails.publicKeyAlgorithm && parsedDetails.publicKeyAlgorithm !== 'N/A'
+    ? parsedDetails.publicKeyAlgorithm
+    : undefined;
+  const metadataTypeUnknown = !apiCert.key_metadata.type || apiCert.key_metadata.type === '0';
+  const publicKeyAlgorithm = metadataTypeUnknown && parsedAlgorithm ? parsedAlgorithm : metadataAlgorithm;
+  const algorithmFamily = getAlgorithmFamily(parsedAlgorithm ?? publicKeyAlgorithm);
 
   return {
     id: apiCert.serial_number,

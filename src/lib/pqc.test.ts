@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatKmsKeyTypeDisplay, formatSignatureAlgorithm, getAlgorithmFamily, isPqcAlgorithm } from './pqc';
+import { formatKmsKeyTypeDisplay, formatSignatureAlgorithm, getAlgorithmFamily, isKemAlgorithm, isPqcAlgorithm } from './pqc';
 
 describe('isPqcAlgorithm', () => {
   it('detects supported post-quantum algorithm names and variants', () => {
@@ -15,6 +15,25 @@ describe('isPqcAlgorithm', () => {
     expect(isPqcAlgorithm('ECDSA')).toBe(false);
     expect(isPqcAlgorithm('Ed25519')).toBe(false);
     expect(isPqcAlgorithm(null)).toBe(false);
+  });
+});
+
+describe('ML-KEM helpers', () => {
+  it('detects key encapsulation algorithms and marks them post-quantum', () => {
+    for (const name of ['ML-KEM', 'ML-KEM-768', 'MLKEM_1024', 'ml_kem']) {
+      expect(isKemAlgorithm(name)).toBe(true);
+      expect(isPqcAlgorithm(name)).toBe(true);
+      expect(getAlgorithmFamily(name)).toBe('PQ');
+    }
+    expect(isKemAlgorithm('ML-DSA')).toBe(false);
+    expect(isKemAlgorithm('RSA')).toBe(false);
+    expect(isKemAlgorithm(null)).toBe(false);
+  });
+
+  it('formats ML-KEM key types with their parameter set', () => {
+    expect(formatKmsKeyTypeDisplay('ML-KEM', 768)).toBe('ML-KEM-768');
+    expect(formatKmsKeyTypeDisplay('ML-KEM', '1024')).toBe('ML-KEM-1024');
+    expect(formatKmsKeyTypeDisplay('ML-KEM', 5)).toBe('ML-KEM 5');
   });
 });
 

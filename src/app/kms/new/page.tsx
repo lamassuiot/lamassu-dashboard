@@ -32,7 +32,7 @@ import { cn } from '@/lib/utils';
 import { FormFieldError, FormValidationSummary } from '@/components/shared/FormValidationSummary';
 import { BreadcrumbPage } from '@/components/shared/BreadcrumbPage';
 import { MethodChooser, type MethodOptionGroup } from '@/components/shared/MethodChooser';
-import { pemToBase64 } from '@/lib-crypto';
+import { isMlKemPrivateKeyPem, pemToBase64 } from '@/lib-crypto';
 import { BlockSkeleton } from '@/components/shared/PageSkeletons';
 
 const NEW_KEY_CRUMBS = [
@@ -128,7 +128,7 @@ export default function CreateKmsKeyPage() {
   }, [cryptoEngineId]);
 
   const selectedEngine = cryptoEngines.find(engine => engine.id === cryptoEngineId);
-  const keyTypeOptions = getAllKeyTypeOptions(selectedEngine);
+  const keyTypeOptions = getAllKeyTypeOptions(selectedEngine, { includeKem: true });
   const supportedKeyTypes = getSupportedKeyTypeValues(selectedEngine);
 
   const handleKeyTypeChange = (value: string) => {
@@ -513,6 +513,9 @@ export default function CreateKmsKeyPage() {
                     <FormFieldError id="kms-private-key-error" title="Private Key required." description="Paste the PEM value before importing." />
                   )}
                   <p className="text-xs text-muted-foreground">Paste your private key in PEM format.</p>
+                  {isMlKemPrivateKeyPem(privateKeyPem) && (
+                    <p className="text-xs text-muted-foreground">ML-KEM key detected. It will be stored as an encapsulation key and cannot sign.</p>
+                  )}
                 </div>
               </div>
 

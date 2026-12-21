@@ -1,6 +1,6 @@
 import * as asn1js from "asn1js";
 import type { PublicKeyInfo, RelativeDistinguishedNames } from "pkijs";
-import { OPAQUE_SIGNATURE_ALGORITHMS, SIGNATURE_OID_MAP } from "./constants";
+import { MLKEM_OID_MAP, OPAQUE_SIGNATURE_ALGORITHMS, SIGNATURE_OID_MAP } from "./constants";
 import { getSignatureAlgorithmLabel } from "@/lib/crypto-key-fields";
 import { formatSignatureAlgorithm } from "@/lib/pqc";
 
@@ -58,6 +58,11 @@ const OPAQUE_OID_TO_ALGORITHM_LABEL: Record<string, string> = Object.fromEntries
     .map(([algorithmId, oid]) => [oid, formatSignatureAlgorithm(algorithmId)]),
 );
 
+/** ML-KEM public key OID -> parameter set, e.g. `2.16.840.1.101.3.4.4.2` -> `768`. Key-only: there is no ML-KEM signature. */
+const MLKEM_OID_TO_SIZE: Record<string, string> = Object.fromEntries(
+  Object.entries(MLKEM_OID_MAP).map(([algorithmId, oid]) => [oid, algorithmId.replace("MLKEM_", "")]),
+);
+
 /** Formats a pkijs `RelativeDistinguishedNames` object, e.g. `CN=example.com, O=ACME, C=US`. */
 export function formatDistinguishedName(subject: RelativeDistinguishedNames): string {
   return subject.typesAndValues
@@ -79,6 +84,8 @@ export function formatPublicKeyInfo(publicKeyInfo: PublicKeyInfo): string {
   const algoOid = publicKeyInfo.algorithm.algorithmId;
   const opaqueLabel = OPAQUE_OID_TO_ALGORITHM_LABEL[algoOid];
   if (opaqueLabel) return opaqueLabel;
+  const kemSize = MLKEM_OID_TO_SIZE[algoOid];
+  if (kemSize) return `ML-KEM-${kemSize}`;
 
   const algoName = PUBLIC_KEY_ALGORITHM_OID_MAP[algoOid] ?? OID_TO_ALGORITHM_LABEL[algoOid] ?? algoOid;
   let details = "";
@@ -122,6 +129,8 @@ export function publicKeySpec(publicKeyInfo: PublicKeyInfo): PublicKeySpec | und
   const algoOid = publicKeyInfo.algorithm.algorithmId;
   const opaque = OPAQUE_OID_TO_SPEC[algoOid];
   if (opaque) return opaque;
+  const kemSize = MLKEM_OID_TO_SIZE[algoOid];
+  if (kemSize) return { algorithm: "ML-KEM", size: kemSize };
   if (algoOid === SIGNATURE_OID_MAP.ED25519) return { algorithm: "ED25519", size: "256" };
 
   const algoName = PUBLIC_KEY_ALGORITHM_OID_MAP[algoOid];

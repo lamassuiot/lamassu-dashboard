@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { ApiCryptoEngine } from '@/types/crypto-engine';
 
 import {
+  formatKeyTypeDisplay,
   getAllKeyTypeOptions,
   getKeySpecLabel,
   getKeySpecOptions,
@@ -25,6 +26,7 @@ const mockEngine: ApiCryptoEngine = {
     { type: 'ECDSA', sizes: [256, 384] },
     { type: 'ML-DSA', sizes: [44, 65] },
     { type: 'SLH-DSA', sizes: [1] },
+    { type: 'ML-KEM', sizes: [768, 1024] },
     { type: 'Composite-ML-DSA-RSA', sizes: [1] },
     { type: 'Composite-ML-DSA-ECDSA', sizes: [9] },
     { type: 'Composite-ML-DSA-Ed25519', sizes: [14] },
@@ -38,6 +40,7 @@ describe('crypto-key-fields', () => {
       { value: 'ECDSA', label: 'ECDSA' },
       { value: 'ML-DSA', label: 'ML-DSA' },
       { value: 'SLH-DSA', label: 'SLH-DSA' },
+      { value: 'ML-KEM', label: 'ML-KEM' },
       { value: 'Composite-ML-DSA-RSA', label: 'Composite-ML-DSA-RSA' },
       { value: 'Composite-ML-DSA-ECDSA', label: 'Composite-ML-DSA-ECDSA' },
       { value: 'Composite-ML-DSA-Ed25519', label: 'Composite-ML-DSA-Ed25519' },
@@ -65,6 +68,29 @@ describe('crypto-key-fields', () => {
 
     const ed25519Specs = getKeySpecOptions('Composite-ML-DSA-Ed25519', getKeyTypeDetails(mockEngine, 'Composite-ML-DSA-Ed25519'));
     expect(ed25519Specs).toEqual([{ value: '14', label: '14 - MLDSA44-Ed25519-SHA512' }]);
+  });
+
+  it('offers ML-KEM only when key encapsulation types are requested', () => {
+    expect(getAllKeyTypeOptions(mockEngine).some((o) => o.value === 'ML-KEM')).toBe(false);
+
+    const kem = getAllKeyTypeOptions(mockEngine, { includeKem: true }).filter((o) => o.group === 'KEM (Key Encapsulation)');
+    expect(kem.map((o) => [o.value, o.disabled])).toEqual([['ML-KEM', false]]);
+
+    const unsupported = getAllKeyTypeOptions({ ...mockEngine, supported_key_types: [] }, { includeKem: true });
+    expect(unsupported.every((o) => o.disabled)).toBe(true);
+  });
+
+  it('describes ML-KEM parameter sets', () => {
+    const options = getKeySpecOptions('ML-KEM', getKeyTypeDetails(mockEngine, 'ML-KEM'));
+
+    expect(options).toEqual([
+      { value: '768', label: 'ML-KEM-768' },
+      { value: '1024', label: 'ML-KEM-1024' },
+    ]);
+    expect(getKeySpecLabel('ML-KEM')).toBe('ML-KEM Parameter Set');
+    expect(getPreferredKeySpecValue('ML-KEM', options)).toBe('768');
+    expect(formatKeyTypeDisplay('ML-KEM', '1024')).toBe('ML-KEM-1024');
+    expect(parseKeySpecToApiSize('ML-KEM', '768')).toBe(768);
   });
 
   it('disables every key type when no engine is selected', () => {

@@ -355,6 +355,7 @@ export default function CreateCaExistingKeyPage() {
                   allCryptoEngines={allCryptoEngines}
                   disabled={isSubmitting}
                   requirePrivateKey={true}
+                  excludeKem
                   aria-invalid={!selectedKeyId}
                   aria-describedby={!selectedKeyId ? 'existing-key-ca-kms-key-error' : undefined}
                 />

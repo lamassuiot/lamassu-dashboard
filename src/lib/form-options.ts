@@ -35,6 +35,11 @@ export const MLDSA_SECURITY_LEVEL_OPTIONS = [
   { value: 'ML-DSA-87', label: 'ML-DSA-87' },
 ];
 
+export const MLKEM_PARAMETER_SET_OPTIONS = [
+  { value: '768', label: 'ML-KEM-768' },
+  { value: '1024', label: 'ML-KEM-1024' },
+];
+
 /**
  * SLH-DSA (FIPS 205) parameter set metadata.
  * Keys are the numeric IDs (1–12) returned by the KMS API as the key size.
@@ -122,6 +127,7 @@ export const KEY_SPEC_OPTIONS: Record<string, { value: string, label: string }[]
     'ECDSA': ECDSA_CURVE_OPTIONS,
     'Ed25519': [],
     'ML-DSA': MLDSA_SECURITY_LEVEL_OPTIONS,
+    'ML-KEM': MLKEM_PARAMETER_SET_OPTIONS,
     'SLH-DSA': SLHDSA_PARAM_SET_OPTIONS,
     'Composite-ML-DSA': COMPOSITE_MLDSA_PARAM_SET_OPTIONS,
 };
@@ -130,6 +136,7 @@ export const KEY_SPEC_OPTIONS: Record<string, { value: string, label: string }[]
 const ALGORITHM_TYPE_GROUPS: { label: string; types: string[] }[] = [
   { label: 'T (Traditional)', types: ['RSA', 'ECDSA', 'ED25519'] },
   { label: 'PQ (Pure PQC)', types: ['ML-DSA', 'SLH-DSA'] },
+  { label: 'KEM (Key Encapsulation)', types: ['ML-KEM'] },
   { label: 'PQ/T (Hybrid)', types: ['COMPOSITE-SIGNATURE', 'COMPOSITE-ML-DSA-RSA', 'COMPOSITE-ML-DSA-ECDSA', 'COMPOSITE-ML-DSA-ED25519'] },
 ];
 

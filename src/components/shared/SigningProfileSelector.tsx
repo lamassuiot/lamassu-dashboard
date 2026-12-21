@@ -46,6 +46,8 @@ interface SigningProfileSelectorProps {
   validityWarning?: string | null;
   keyUsages?: string[];
   onKeyUsageChange?: (usage: string, checked: boolean) => void;
+  /** When set, the key usages cannot be edited and this note explains why. */
+  keyUsagesLockedNote?: string;
   extendedKeyUsages?: string[];
   onExtendedKeyUsageChange?: (usage: string, checked: boolean) => void;
   honorSubject?: boolean;
@@ -81,6 +83,7 @@ export const SigningProfileSelector: React.FC<SigningProfileSelectorProps> = ({
   validityWarning,
   keyUsages,
   onKeyUsageChange,
+  keyUsagesLockedNote,
   extendedKeyUsages,
   onExtendedKeyUsageChange,
   honorSubject,
@@ -363,11 +366,12 @@ export const SigningProfileSelector: React.FC<SigningProfileSelectorProps> = ({
                         <div className="p-3 border rounded-md mt-1 space-y-2">
                             {KEY_USAGE_OPTIONS.map(usage => (
                                 <div key={usage.id} className="flex items-center space-x-2">
-                                    <Checkbox id={`inline-ku-${usage.id}`} checked={keyUsages.includes(usage.id)} onCheckedChange={(c) => onKeyUsageChange(usage.id, !!c)} />
+                                    <Checkbox id={`inline-ku-${usage.id}`} checked={keyUsages.includes(usage.id)} disabled={!!keyUsagesLockedNote} onCheckedChange={(c) => onKeyUsageChange(usage.id, !!c)} />
                                     <Label htmlFor={`inline-ku-${usage.id}`} className="font-normal">{usage.label}</Label>
                                 </div>
                             ))}
                         </div>
+                        {keyUsagesLockedNote && <p className="mt-1.5 text-xs text-muted-foreground">{keyUsagesLockedNote}</p>}
                     </div>
                      <div>
                         <Label>Extended Key Usages</Label>

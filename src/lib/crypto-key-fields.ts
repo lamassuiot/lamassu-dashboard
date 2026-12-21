@@ -2,6 +2,7 @@ import {
   COMPOSITE_MLDSA_PARAM_SET_INFO,
   ECDSA_CURVE_OPTIONS,
   MLDSA_SECURITY_LEVEL_OPTIONS,
+  MLKEM_PARAMETER_SET_OPTIONS,
   SLHDSA_PARAM_SET_INFO,
 } from '@/lib/form-options';
 import type { ApiCryptoEngine, ApiKeyTypeDetail } from '@/types/crypto-engine';
@@ -27,10 +28,14 @@ const KEY_TYPE_GROUPS: { label: string; types: string[] }[] = [
   { label: 'PQ/T (Hybrid)', types: ['Composite-ML-DSA-RSA', 'Composite-ML-DSA-ECDSA', 'Composite-ML-DSA-Ed25519'] },
 ];
 
+/** Key encapsulation types: they can create and import keys and certificates, but never sign or act as a CA. */
+const KEM_KEY_TYPE_GROUP = { label: 'KEM (Key Encapsulation)', types: ['ML-KEM'] };
+
 const KEY_SPEC_LABELS: Record<string, string> = {
   RSA: 'RSA Key Size',
   ECDSA: 'ECDSA Curve',
   'ML-DSA': 'ML-DSA Security Level',
+  'ML-KEM': 'ML-KEM Parameter Set',
   'SLH-DSA': 'SLH-DSA Parameter Set',
   'Composite-ML-DSA': 'Composite Parameter Set',
   'Composite-ML-DSA-RSA': 'Composite Parameter Set',
@@ -43,6 +48,7 @@ const DEFAULT_SPEC_BY_KEY_TYPE: Record<string, string> = {
   RSA: '2048',
   ECDSA: 'P-256',
   'ML-DSA': 'ML-DSA-65',
+  'ML-KEM': '768',
   'SLH-DSA': '1',
   'Composite-ML-DSA': '1',
   'Composite-ML-DSA-RSA': '1',
@@ -86,13 +92,20 @@ export function getSupportedKeyTypeValues(engine?: ApiCryptoEngine | null): stri
  * Keys list's Algorithm filter), with types the given engine doesn't
  * support marked `disabled` rather than omitted. Pass no engine (or `null`)
  * to disable everything, e.g. before an engine has been selected.
+ * Key encapsulation types are left out unless `includeKem` is set, so signing-only
+ * flows such as CA creation never offer them.
  */
-export function getAllKeyTypeOptions(engine?: ApiCryptoEngine | null): CryptoSelectOption[] {
+export function getAllKeyTypeOptions(
+  engine?: ApiCryptoEngine | null,
+  { includeKem = false }: { includeKem?: boolean } = {},
+): CryptoSelectOption[] {
   const supportedTypes = new Set(
     (engine?.supported_key_types ?? []).map((keyType) => keyType.type.toUpperCase()),
   );
 
-  return KEY_TYPE_GROUPS.flatMap((group) =>
+  const groups = includeKem ? [...KEY_TYPE_GROUPS, KEM_KEY_TYPE_GROUP] : KEY_TYPE_GROUPS;
+
+  return groups.flatMap((group) =>
     group.types.map((type) => ({
       value: type,
       label: type,
@@ -138,6 +151,11 @@ export function getKeySpecOptions(
       const normalizedValue = normalizeMlDsaValue(rawValue);
       const option = MLDSA_SECURITY_LEVEL_OPTIONS.find((candidate) => candidate.value === normalizedValue);
       return option ?? { value: normalizedValue, label: normalizedValue };
+    }
+
+    if (keyType === 'ML-KEM') {
+      return MLKEM_PARAMETER_SET_OPTIONS.find((candidate) => candidate.value === rawValue)
+        ?? { value: rawValue, label: `ML-KEM-${rawValue}` };
     }
 
     if (keyType === 'SLH-DSA') {
@@ -201,6 +219,10 @@ export function formatKeyTypeDisplay(algorithm: string, size: string): string {
     const normalizedValue = normalizeMlDsaValue(rawSize);
     const option = MLDSA_SECURITY_LEVEL_OPTIONS.find((candidate) => candidate.value === normalizedValue);
     return option?.label ?? `${algorithm} ${normalizedValue}`;
+  }
+
+  if (algorithm === 'ML-KEM') {
+    return `ML-KEM-${rawSize}`;
   }
 
   if (algorithm === 'SLH-DSA') {

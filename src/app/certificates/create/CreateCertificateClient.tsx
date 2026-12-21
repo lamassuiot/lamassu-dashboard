@@ -22,7 +22,9 @@ import type { ExpirationConfig } from '@/components/shared/ExpirationInput';
 import { KmsKeySelector } from '@/components/shared/KmsKeySelector';
 import { CryptoEngineSelector } from '@/components/shared/CryptoEngineSelector';
 import { Stepper } from '@/components/shared/Stepper';
-import { COMPOSITE_MLDSA_PARAM_SET_INFO, RSA_KEY_SIZE_OPTIONS, ECDSA_CURVE_OPTIONS } from '@/lib/form-options';
+import { COMPOSITE_MLDSA_PARAM_SET_INFO, RSA_KEY_SIZE_OPTIONS, ECDSA_CURVE_OPTIONS, MLKEM_PARAMETER_SET_OPTIONS, groupSupportedAlgorithms } from '@/lib/form-options';
+import { certificateOptionsFor, KEM_CA_NOTE, KEM_KEY_USAGE_NOTE } from '@/lib/kem-certificate-options';
+import { isKemAlgorithm } from '@/lib/pqc';
 import { CLIENT_AUTH_EXTENDED_KEY_USAGES, TLS_KEY_USAGES, type ExtendedKeyUsageOption, type KeyUsageOption } from '@/lib/certificate-usage-options';
 import { createCertificate, fetchAndProcessCAs, fetchSigningProfiles, type CA, type ApiSigningProfile, type CreateCertificateIssuanceProfile, type CreateCertificateKeySpec, type CreateCertificatePayload } from '@/lib/ca-data';
 import { fetchCryptoEngines, fetchKmsKey } from '@/lib/kms-data';
@@ -86,6 +88,7 @@ export default function CreateCertificateClient() {
     const [otherKeySpec, setOtherKeySpec] = useState('');
     const [engineId, setEngineId] = useState<string | undefined>(undefined);
     const [kmsKeyIdentifier, setKmsKeyIdentifier] = useState('');
+    const [reusedKeyAlgorithm, setReusedKeyAlgorithm] = useState<string | null>(null);
 
     // Certificate details
     const [commonName, setCommonName] = useState('');
@@ -113,20 +116,10 @@ export default function CreateCertificateClient() {
         () => selectedEngine?.supported_key_types ?? DEFAULT_KEY_TYPES,
         [selectedEngine],
     );
-    const keyTypeGroups = useMemo(() => [
-        { label: 'T (Traditional)', types: ['RSA', 'ECDSA', 'ED25519'] },
-        { label: 'PQ (Pure PQC)', types: ['ML-DSA', 'SLH-DSA'] },
-        {
-            label: 'PQ/T (Hybrid)',
-            types: ['COMPOSITE-SIGNATURE', 'COMPOSITE-ML-DSA-RSA', 'COMPOSITE-ML-DSA-ECDSA', 'COMPOSITE-ML-DSA-ED25519'],
-        },
-    ].map(group => ({
-        ...group,
-        options: group.types.flatMap(type => {
-            const supportedKeyType = supportedKeyTypes.find(({ type: supportedType }) => supportedType.toUpperCase() === type);
-            return supportedKeyType ? [{ value: supportedKeyType.type, label: supportedKeyType.type }] : [];
-        }),
-    })).filter(group => group.options.length > 0), [supportedKeyTypes]);
+    const keyTypeGroups = useMemo(() => groupSupportedAlgorithms(supportedKeyTypes).map(group => ({
+        label: group.label,
+        options: group.options.map(({ type }) => ({ value: type, label: type })),
+    })), [supportedKeyTypes]);
 
     const currentKeySpecOptions = useMemo(() => {
         const keyTypeDetail = supportedKeyTypes.find(({ type }) => type.toUpperCase() === keyType.toUpperCase());
@@ -137,6 +130,9 @@ export default function CreateCertificateClient() {
             if (keyType.toUpperCase() === 'ECDSA') {
                 const curve = ECDSA_CURVE_OPTIONS.find(option => option.value === value);
                 return curve ?? { value, label: `Unknown Curve ${value}` };
+            }
+            if (isKemAlgorithm(keyType)) {
+                return MLKEM_PARAMETER_SET_OPTIONS.find(option => option.value === value) ?? { value, label: `ML-KEM-${value}` };
             }
             const compositeInfo = keyType.toUpperCase().startsWith('COMPOSITE')
                 ? COMPOSITE_MLDSA_PARAM_SET_INFO[value]
@@ -149,6 +145,7 @@ export default function CreateCertificateClient() {
         if (keyType.toUpperCase() === 'RSA') return 'RSA Key Size';
         if (keyType.toUpperCase() === 'ECDSA') return 'ECDSA Curve';
         if (keyType.toUpperCase().startsWith('COMPOSITE')) return 'Composite Parameter Set';
+        if (isKemAlgorithm(keyType)) return 'ML-KEM Parameter Set';
         return 'Key Specification';
     }, [keyType]);
 
@@ -157,6 +154,9 @@ export default function CreateCertificateClient() {
         : keyType.toUpperCase() === 'ECDSA'
             ? ecdsaCurve
             : otherKeySpec;
+
+    const isKemKey = isKemAlgorithm(keyMode === 'generate' ? keyType : reusedKeyAlgorithm);
+    const certificateOptions = certificateOptionsFor(isKemKey, selectedKeyUsages, isCA);
 
     const setCurrentKeySpecValue = (value: string) => {
         if (keyType.toUpperCase() === 'RSA') setRsaKeySize(value);
@@ -266,9 +266,9 @@ export default function CreateCertificateClient() {
 
         const inlineProfile: CreateCertificateIssuanceProfile = {
             validity: formatValidityForApi(validity),
-            sign_as_ca: isCA,
+            sign_as_ca: certificateOptions.isCA,
             honor_key_usage: false,
-            key_usage: selectedKeyUsages,
+            key_usage: certificateOptions.keyUsages,
             honor_extended_key_usages: false,
             extended_key_usages: selectedEkus,
         };
@@ -461,9 +461,10 @@ export default function CreateCertificateClient() {
                                             <Label>Select from KMS Keys</Label>
                                             <KmsKeySelector
                                                 value={kmsKeyIdentifier || undefined}
-                                                onValueChange={(_keyId: string, keyData: ApiKmsKey) =>
-                                                    setKmsKeyIdentifier(keyData.pkcs11_uri || _keyId)
-                                                }
+                                                onValueChange={(_keyId: string, keyData: ApiKmsKey) => {
+                                                    setKmsKeyIdentifier(keyData.pkcs11_uri || _keyId);
+                                                    setReusedKeyAlgorithm(keyData.algorithm);
+                                                }}
                                                 allCryptoEngines={allCryptoEngines}
                                                 requirePrivateKey
                                                 aria-invalid={!kmsKeyIdentifier.trim()}
@@ -479,7 +480,10 @@ export default function CreateCertificateClient() {
                                             id="cc-kmsKeyIdentifier"
                                             placeholder="Key ID, Alias, or pkcs11:object=..."
                                             value={kmsKeyIdentifier}
-                                            onChange={(e) => setKmsKeyIdentifier(e.target.value)}
+                                            onChange={(e) => {
+                                                setKmsKeyIdentifier(e.target.value);
+                                                setReusedKeyAlgorithm(null);
+                                            }}
                                             className="font-mono"
                                             aria-invalid={!kmsKeyIdentifier.trim()}
                                             aria-describedby={!kmsKeyIdentifier.trim() ? 'create-certificate-kms-key-error' : undefined}
@@ -569,8 +573,9 @@ export default function CreateCertificateClient() {
                                 createModeEnabled={false}
                                 validity={validity}
                                 onValidityChange={setValidity}
-                                keyUsages={selectedKeyUsages}
+                                keyUsages={certificateOptions.keyUsages}
                                 onKeyUsageChange={handleKeyUsageChange}
+                                keyUsagesLockedNote={isKemKey ? KEM_KEY_USAGE_NOTE : undefined}
                                 extendedKeyUsages={selectedEkus}
                                 onExtendedKeyUsageChange={handleExtendedKeyUsageChange}
                                 selectionError={profileMode === 'reuse' && !profileId.trim() ? 'Select one before creating the certificate.' : undefined}
@@ -581,8 +586,13 @@ export default function CreateCertificateClient() {
                                         <Label htmlFor="cc-isCA" className="font-medium cursor-pointer">Mark as CA Certificate</Label>
                                         <p className="text-xs text-muted-foreground">Enables Basic Constraints with the CA flag.</p>
                                     </div>
-                                    <Switch id="cc-isCA" checked={isCA} onCheckedChange={setIsCA} className="shrink-0" />
+                                    <Switch id="cc-isCA" checked={certificateOptions.isCA} onCheckedChange={setIsCA} disabled={isKemKey} className="shrink-0" />
                                 </div>
+                            )}
+                            {isKemKey && (
+                                <p className="text-xs text-muted-foreground">
+                                    {profileMode === 'inline' ? KEM_CA_NOTE : `${KEM_KEY_USAGE_NOTE} The selected profile's key usages are overridden.`}
+                                </p>
                             )}
                         </div>
                     </div>

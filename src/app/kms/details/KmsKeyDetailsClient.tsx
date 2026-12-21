@@ -7,7 +7,7 @@ import { useSearchParams, useRouter } from '@/lib/router';
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger, pageTabsListClass, pageTabsTriggerClass } from "@/components/ui/tabs";
-import { ArrowLeft, KeyRound, Info, Code2, ShieldCheck, FileSignature, Loader2, AlertTriangle, PenTool, X as XIcon, Layers, Save, Trash2 } from "lucide-react";
+import { ArrowLeft, KeyRound, Info, Code2, ShieldCheck, FileSignature, Loader2, AlertTriangle, PenTool, X as XIcon, Layers, Save, Trash2, Lock } from "lucide-react";
 import { sileo } from '@/lib/toast';
 import { KmsPublicKeyPemTabContent } from '@/components/kms/details/KmsPublicKeyPemTabContent';
 import type { PublicKeySpec } from '@/lib-crypto';
@@ -45,6 +45,8 @@ import { CodeSnippet } from '@/components/shared/CodeSnippet';
 import { KeyStrengthIndicator } from '@/components/shared/KeyStrengthIndicator';
 import { QuantumAlgorithmIcon } from '@/components/shared/QuantumAlgorithmIcon';
 import { KmsCliOperations } from '@/components/kms/details/KmsCliOperations';
+import { KmsKemOperations } from '@/components/kms/details/KmsKemOperations';
+import { resolveKeyTab } from '@/lib/kms-key-tabs';
 import { TagInput } from '@/components/shared/TagInput';
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { cn } from '@/lib/utils';
@@ -60,7 +62,7 @@ interface KmsKeyDetailed {
   id: string;
   alias: string;
   keyTypeDisplay: string;
-  algorithm: 'RSA' | 'ECDSA' | 'MLDSA' | 'COMPOSITE_MLDSA' | 'SLHDSA' | 'ED25519' | 'Unknown';
+  algorithm: 'RSA' | 'ECDSA' | 'MLDSA' | 'MLKEM' | 'COMPOSITE_MLDSA' | 'SLHDSA' | 'ED25519' | 'Unknown';
   keySize?: string | number;
   hasPrivateKey: boolean;
   publicKeyPem?: string;
@@ -351,6 +353,7 @@ export default function KmsKeyDetailsClient() {
         if (algoUpper === 'RSA') normalizedAlgorithm = 'RSA';
         else if (algoUpper === 'ECDSA') normalizedAlgorithm = 'ECDSA';
         else if (algoUpper.startsWith('MLDSA') || algoUpper.startsWith('ML_DSA')) normalizedAlgorithm = 'MLDSA';
+        else if (algoUpper.startsWith('MLKEM') || algoUpper.startsWith('ML_KEM')) normalizedAlgorithm = 'MLKEM';
         else if (algoUpper.startsWith('COMPOSITE')) normalizedAlgorithm = 'COMPOSITE_MLDSA';
         else if (algoUpper.startsWith('SLH_DSA') || algoUpper.startsWith('SLHDSA')) normalizedAlgorithm = 'SLHDSA';
         else if (algoUpper === 'ED25519') normalizedAlgorithm = 'ED25519';
@@ -729,6 +732,8 @@ export default function KmsKeyDetailsClient() {
   }
 
   const isPqcKey = isPqcAlgorithm(keyDetails.algorithm);
+  const isKemKey = keyDetails.algorithm === 'MLKEM';
+  const currentTab = resolveKeyTab(activeTab, isKemKey);
 
   return (
     <BreadcrumbPage
@@ -792,16 +797,17 @@ export default function KmsKeyDetailsClient() {
         }
       />
 
-      <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
+      <Tabs value={currentTab} onValueChange={handleTabChange} className="w-full">
         <div className="border-b overflow-x-auto overflow-y-hidden">
           <TabsList className={cn(pageTabsListClass, "min-w-max")}>
             {([
               { value: 'information',   icon: Info,          label: 'Information' },
               { value: 'public-key',    icon: Code2,         label: 'Public Key PEM' },
-              { value: 'sign-verify',   icon: PenTool,       label: 'Sign / Verify',  disabled: !keyDetails.hasPrivateKey },
-              { value: 'generate-csr',  icon: FileSignature, label: 'Generate CSR',   disabled: !keyDetails.hasPrivateKey },
+              { value: 'sign-verify',   icon: PenTool,       label: 'Sign / Verify',  disabled: !keyDetails.hasPrivateKey, hidden: isKemKey },
+              { value: 'encapsulate-decapsulate', icon: Lock, label: 'Encapsulate / Decapsulate', hidden: !isKemKey },
+              { value: 'generate-csr',  icon: FileSignature, label: 'Generate CSR',   disabled: !keyDetails.hasPrivateKey || isKemKey },
               { value: 'metadata',      icon: Layers,        label: 'Metadata' },
-            ] as { value: string; icon: React.ElementType; label: string; disabled?: boolean }[]).map(({ value, icon: Icon, label, disabled }) => (
+            ] as { value: string; icon: React.ElementType; label: string; disabled?: boolean; hidden?: boolean }[]).filter(({ hidden }) => !hidden).map(({ value, icon: Icon, label, disabled }) => (
               <TabsTrigger
                 key={value}
                 value={value}
@@ -941,6 +947,10 @@ export default function KmsKeyDetailsClient() {
               publicKeyPem={keyDetails.publicKeyPem}
               itemName={keyDetails.alias}
             />
+          </TabsContent>
+
+          <TabsContent value="encapsulate-decapsulate" className="mt-0">
+            <KmsKemOperations keyId={keyDetails.id} hasPrivateKey={keyDetails.hasPrivateKey} />
           </TabsContent>
 
           <TabsContent value="sign-verify" className="mt-0">

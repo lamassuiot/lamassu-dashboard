@@ -10,6 +10,8 @@ import {
   deleteKmsKey,
   signWithKmsKey,
   verifyWithKmsKey,
+  encapsulateWithKmsKey,
+  decapsulateWithKmsKey,
   updateKeyAliases,
   updateKeyTags,
   type ApiKmsKey,
@@ -439,6 +441,55 @@ describe('kms-data', () => {
       const result = await createKmsKey(payload)
 
       expect(result.has_private_key).toBe(false)
+    })
+  })
+
+  describe('encapsulateWithKmsKey / decapsulateWithKmsKey', () => {
+    const keyId = 'kem-key'
+
+    it('should encapsulate with a POST and no body', async () => {
+      let method = ''
+      let body = ''
+
+      server.use(
+        http.post(`${KMS_API_BASE}/keys/${keyId}/encapsulate`, async ({ request }) => {
+          method = request.method
+          body = await request.text()
+          return HttpResponse.json({ shared_key: 'c2VjcmV0', ciphertext: 'Y3Q=' })
+        })
+      )
+
+      const result = await encapsulateWithKmsKey(keyId)
+
+      expect(method).toBe('POST')
+      expect(body).toBe('')
+      expect(result).toEqual({ shared_key: 'c2VjcmV0', ciphertext: 'Y3Q=' })
+    })
+
+    it('should send the ciphertext when decapsulating', async () => {
+      let capturedBody: any
+
+      server.use(
+        http.post(`${KMS_API_BASE}/keys/${keyId}/decapsulate`, async ({ request }) => {
+          capturedBody = await request.json()
+          return HttpResponse.json({ shared_key: 'c2VjcmV0' })
+        })
+      )
+
+      const result = await decapsulateWithKmsKey(keyId, 'Y3Q=')
+
+      expect(capturedBody).toEqual({ ciphertext: 'Y3Q=' })
+      expect(result).toEqual({ shared_key: 'c2VjcmV0' })
+    })
+
+    it('should surface API errors', async () => {
+      server.use(
+        http.post(`${KMS_API_BASE}/keys/${keyId}/decapsulate`, () => {
+          return HttpResponse.json({ err: 'bad request' }, { status: 400 })
+        })
+      )
+
+      await expect(decapsulateWithKmsKey(keyId, 'Y3Q=')).rejects.toThrow()
     })
   })
 

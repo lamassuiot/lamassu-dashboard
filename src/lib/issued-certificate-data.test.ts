@@ -523,8 +523,56 @@ describe('issued-certificate-data', () => {
         apiQueryString: '',
       })
 
-      expect(result.certificates[0].publicKeyAlgorithm).toBe('0')
+      expect(result.certificates[0].publicKeyAlgorithm).toBe('Composite-Signature MLDSA65-ECDSA-P256-SHA512')
       expect(result.certificates[0].algorithmFamily).toBe('PQ/T')
+    })
+
+    it('labels an ML-KEM certificate from its parsed public key when key_metadata is empty', async () => {
+      vi.spyOn(caData, 'parseCertificatePemDetails').mockResolvedValueOnce({
+        subject: 'CN=kem',
+        issuer: 'CN=Example CA',
+        serialNumber: '01',
+        validFrom: '2024-12-01T00:00:00.000Z',
+        validTo: '2025-12-01T23:59:59.000Z',
+        publicKeyAlgorithm: 'ML-KEM-768',
+        signatureAlgorithm: 'ML-DSA-65',
+        crlDistributionPoints: [],
+        ocspUrls: [],
+        caIssuersUrls: [],
+        isCa: false,
+        pathLenConstraint: undefined,
+        sans: [],
+        keyUsage: ['keyEncipherment'],
+        extendedKeyUsage: [],
+        subjectKeyId: undefined,
+        authorityKeyId: undefined,
+        fingerprintSha256: undefined,
+      })
+
+      server.use(
+        http.get(`${CA_API_BASE}/certificates`, () => HttpResponse.json({
+          next: null,
+          list: [{ ...mockCertificate, key_metadata: { type: '0', bits: 0 } }],
+        } satisfies ApiIssuedCertificateListResponse))
+      )
+
+      const result = await fetchIssuedCertificates({ apiQueryString: '' })
+
+      expect(result.certificates[0].publicKeyAlgorithm).toBe('ML-KEM-768')
+      expect(result.certificates[0].algorithmFamily).toBe('PQ')
+    })
+
+    it('keeps the key_metadata label when the type is known', async () => {
+      server.use(
+        http.get(`${CA_API_BASE}/certificates`, () => HttpResponse.json({
+          next: null,
+          list: [mockCertificate],
+        } satisfies ApiIssuedCertificateListResponse))
+      )
+
+      const result = await fetchIssuedCertificates({ apiQueryString: '' })
+
+      expect(result.certificates[0].publicKeyAlgorithm).toBe('RSA 2048 bit')
     })
 
     it('does not mislabel a composite parameter-set ID as a bit count', async () => {

@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ArrowLeft, PlusCircle, Loader2 } from "lucide-react";
 import { Separator } from '@/components/ui/separator';
-import { initPkijsEngine, pemToBase64 } from "@/lib-crypto";
+import { initPkijsEngine, isMlKemPrivateKeyPem, pemToBase64 } from "@/lib-crypto";
 import { sileo } from '@/lib/toast';
 import { Alert } from '@/components/ui/alert';
 import { DecodedCertificateSections } from '@/components/shared/DecodedCertificateSections';
@@ -59,7 +59,9 @@ export default function CreateCaImportFullPage() {
     ? 'Certificate & Key: Certification Authority Private Key is required.'
     : importedPrivateKeyPem.includes('ENCRYPTED PRIVATE KEY')
       ? 'Certificate & Key: encrypted private keys are not supported; provide an unencrypted PKCS#8 key.'
-      : null;
+      : isMlKemPrivateKeyPem(importedPrivateKeyPem)
+        ? 'Certificate & Key: ML-KEM keys cannot sign certificates, so they cannot be a CA key.'
+        : null;
   const validationErrors = [
     ...(!cryptoEngineId ? ['Import Settings: Crypto Engine is required.'] : []),
     ...(certificateError ? [certificateError] : []),
@@ -122,6 +124,11 @@ export default function CreateCaImportFullPage() {
     }
     if (importedPrivateKeyPem.includes('ENCRYPTED PRIVATE KEY')) {
       sileo.error({ title: "Unsupported Key", description: "Encrypted private keys are not supported. Please provide an unencrypted private key in PKCS#8 format." });
+      setIsSubmitting(false);
+      return;
+    }
+    if (isMlKemPrivateKeyPem(importedPrivateKeyPem)) {
+      sileo.error({ title: "Unsupported Key", description: "ML-KEM keys cannot sign certificates, so they cannot be a CA key." });
       setIsSubmitting(false);
       return;
     }
@@ -258,7 +265,7 @@ export default function CreateCaImportFullPage() {
                   <FormFieldError
                     id="import-full-private-key-error"
                     title={importedPrivateKeyPem.trim() ? 'Unsupported Private Key.' : 'Private Key required.'}
-                    description={importedPrivateKeyPem.trim() ? 'Provide an unencrypted PKCS#8 key.' : 'Paste the PEM value before importing.'}
+                    description={isMlKemPrivateKeyPem(importedPrivateKeyPem) ? 'Provide a signing key (RSA, ECDSA, Ed25519, ML-DSA…).' : importedPrivateKeyPem.trim() ? 'Provide an unencrypted PKCS#8 key.' : 'Paste the PEM value before importing.'}
                   />
                 )}
                 <p className="text-xs text-muted-foreground">Provide the unencrypted private key in PKCS#8 format.</p>

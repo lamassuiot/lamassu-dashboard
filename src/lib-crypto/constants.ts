@@ -223,3 +223,10 @@ export const OPAQUE_SIGNATURE_ALGORITHMS = new Set<string>([
   ...SLHDSA_ALGORITHMS,
   ...ED25519_ALGORITHMS,
 ]);
+
+/** ML-KEM (FIPS 203) public key / PKCS#8 algorithm OIDs: id-alg-ml-kem-512 / 768 / 1024. */
+export const MLKEM_OID_MAP: Record<string, string> = {
+  MLKEM_512: "2.16.840.1.101.3.4.4.1",
+  MLKEM_768: "2.16.840.1.101.3.4.4.2",
+  MLKEM_1024: "2.16.840.1.101.3.4.4.3",
+};

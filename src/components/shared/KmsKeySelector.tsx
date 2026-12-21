@@ -13,7 +13,7 @@ import type { ApiCryptoEngine } from '@/types/crypto-engine';
 import { KeyStrengthIndicator } from '@/components/shared/KeyStrengthIndicator';
 import { Input } from "@/components/ui/input";
 import { QuantumAlgorithmIcon } from '@/components/shared/QuantumAlgorithmIcon';
-import { isPqcAlgorithm } from '@/lib/pqc';
+import { isKemAlgorithm, isPqcAlgorithm } from '@/lib/pqc';
 
 interface KmsKeySelectorProps {
   value?: string; // Selected key ID (pkcs11_uri)
@@ -23,6 +23,7 @@ interface KmsKeySelectorProps {
   className?: string;
   filterEngineId?: string; // Optional: filter keys by engine ID
   requirePrivateKey?: boolean; // Optional: only show keys with private key
+  excludeKem?: boolean; // Optional: hide key encapsulation keys, which cannot sign
   'aria-invalid'?: boolean;
   'aria-describedby'?: string;
 }
@@ -35,6 +36,7 @@ export function KmsKeySelector({
   className,
   filterEngineId,
   requirePrivateKey = false,
+  excludeKem = false,
   'aria-invalid': ariaInvalid,
   'aria-describedby': ariaDescribedBy,
 }: KmsKeySelectorProps) {
@@ -64,6 +66,10 @@ export function KmsKeySelector({
         filteredKeys = filteredKeys.filter(key => key.has_private_key);
       }
 
+      if (excludeKem) {
+        filteredKeys = filteredKeys.filter(key => !isKemAlgorithm(key.algorithm));
+      }
+
       setKeys(filteredKeys);
     } catch (err: any) {
       setError(err.message || 'Failed to load KMS keys');
@@ -71,7 +77,7 @@ export function KmsKeySelector({
     } finally {
       setIsLoading(false);
     }
-  }, [filterEngineId, requirePrivateKey]);
+  }, [filterEngineId, requirePrivateKey, excludeKem]);
 
   useEffect(() => {
     if (isModalOpen) {
@@ -129,6 +135,7 @@ export function KmsKeySelector({
             <SheetDescription>
               Choose an existing key from the Key Management Service
               {requirePrivateKey && " (showing only keys with private key available)"}
+              {excludeKem && " (key encapsulation keys are hidden: they cannot sign)"}
             </SheetDescription>
           </SheetHeader>
 

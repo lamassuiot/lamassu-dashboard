@@ -65,6 +65,14 @@ function getMlDsaStrength(sizeValue: string, keySize: number): StrengthLevel {
   return STRENGTH_LEVELS.UNKNOWN;
 }
 
+// ML-KEM-512/768/1024 are NIST security categories 1/3/5.
+function getMlKemStrength(sizeValue: string): StrengthLevel {
+  if (sizeValue.includes('1024')) return STRENGTH_LEVELS.EXCELLENT;
+  if (sizeValue.includes('768')) return STRENGTH_LEVELS.GOOD;
+  if (sizeValue.includes('512')) return STRENGTH_LEVELS.ACCEPTABLE;
+  return STRENGTH_LEVELS.UNKNOWN;
+}
+
 function getSlhDsaStrength(sizeValue: string): StrengthLevel {
   const info = SLHDSA_PARAM_SET_INFO[sizeValue];
   if (info?.security === '256-bit') return STRENGTH_LEVELS.EXCELLENT;
@@ -122,6 +130,10 @@ function getStrengthDetails(algorithm?: string, size?: string | number): Strengt
 
   if (algo === 'ML-DSA' || algo === 'MLDSA' || algo === 'ML_DSA') {
     return { ...getMlDsaStrength(sizeValue, keySize), type: 'single' };
+  }
+
+  if (algo === 'ML-KEM' || algo === 'MLKEM' || algo === 'ML_KEM') {
+    return { ...getMlKemStrength(sizeValue), type: 'single' };
   }
 
   if (algo === 'SLH-DSA' || algo === 'SLHDSA' || algo === 'SLH_DSA') {

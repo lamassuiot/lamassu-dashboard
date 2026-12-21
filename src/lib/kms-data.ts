@@ -112,6 +112,31 @@ export async function verifyWithKmsKey(keyId: string, payload: any): Promise<{ v
     return handleApiError(response, 'Verification failed');
 }
 
+export interface KmsKeyEncapsulation {
+    shared_key: string; // Base64 encoded shared secret
+    ciphertext: string; // Base64 encoded ciphertext
+}
+
+export interface KmsKeyDecapsulation {
+    shared_key: string; // Base64 encoded shared secret
+}
+
+export async function encapsulateWithKmsKey(keyId: string): Promise<KmsKeyEncapsulation> {
+    const response = await apiFetch(`${get_KMS_API_BASE_URL()}/keys/${encodeURIComponent(keyId)}/encapsulate`, {
+        method: 'POST',
+    });
+    return handleApiError(response, 'Encapsulation failed');
+}
+
+export async function decapsulateWithKmsKey(keyId: string, ciphertext: string): Promise<KmsKeyDecapsulation> {
+    const response = await apiFetch(`${get_KMS_API_BASE_URL()}/keys/${encodeURIComponent(keyId)}/decapsulate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ciphertext }),
+    });
+    return handleApiError(response, 'Decapsulation failed');
+}
+
 export async function createKmsKey(payload: CreateKmsKeyPayload): Promise<ApiKmsKey> {
     const response = await apiFetch(`${get_KMS_API_BASE_URL()}/keys`, {
         method: 'POST',

@@ -18,6 +18,14 @@ describe('KeyStrengthIndicator', () => {
     expect(screen.getByLabelText('Key strength: Deprecated (112-bit)')).toBeInTheDocument();
   });
 
+  it('rates ML-KEM parameter sets by NIST security category', () => {
+    const { rerender } = render(<KeyStrengthIndicator algorithm="ML-KEM" size={768} />);
+    expect(screen.getByLabelText('Key strength: Good (192-bit)')).toBeInTheDocument();
+
+    rerender(<KeyStrengthIndicator algorithm="ML-KEM" size={1024} />);
+    expect(screen.getByLabelText('Key strength: Excellent (256-bit)')).toBeInTheDocument();
+  });
+
   it('shows split classical and PQ labels for composite algorithms', () => {
     render(<KeyStrengthIndicator algorithm="Composite-ML-DSA-RSA" size="1" />);
 

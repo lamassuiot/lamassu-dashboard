@@ -7,6 +7,9 @@ const PQC_ALGORITHM_PREFIXES = [
   'SLH-DSA',
   'SLH_DSA',
   'SLHDSA',
+  'ML-KEM',
+  'ML_KEM',
+  'MLKEM',
   'COMPOSITE',
   'SPHINCS',
   'DILITHIUM',
@@ -21,6 +24,14 @@ export function isPqcAlgorithm(algorithm?: string | null): boolean {
   }
 
   return PQC_ALGORITHM_PREFIXES.some((prefix) => normalizedAlgorithm.startsWith(prefix));
+}
+
+const KEM_ALGORITHM_PREFIXES = ['ML-KEM', 'ML_KEM', 'MLKEM'];
+
+/** True for key encapsulation algorithms, whose keys cannot sign or be used for CAs and CSRs. */
+export function isKemAlgorithm(algorithm?: string | null): boolean {
+  const normalizedAlgorithm = algorithm?.trim().toUpperCase();
+  return !!normalizedAlgorithm && KEM_ALGORITHM_PREFIXES.some((prefix) => normalizedAlgorithm.startsWith(prefix));
 }
 
 /** T = Traditional, PQ = Pure post-quantum, PQ/T = Hybrid (composite) post-quantum. */
@@ -63,6 +74,10 @@ export function formatKmsKeyTypeDisplay(algorithm: string, size: string | number
 
   if (normalizedAlgorithm.startsWith('SLH-DSA') || normalizedAlgorithm.startsWith('SLHDSA')) {
     return formatSlhDsaName(sizeValue) || `${algorithm} ${sizeValue}`;
+  }
+
+  if (isKemAlgorithm(normalizedAlgorithm)) {
+    return /^(512|768|1024)$/.test(sizeValue) ? `ML-KEM-${sizeValue}` : `${algorithm} ${sizeValue}`;
   }
 
   if (normalizedAlgorithm === 'ED25519') return `Ed25519 ${sizeValue} bit`;
