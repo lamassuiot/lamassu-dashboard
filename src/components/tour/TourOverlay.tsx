@@ -353,6 +353,28 @@ function TourStepView({ step, stepIndex, stepCount }: Readonly<{ step: TourStep;
     start(nextTour.id, data);
   };
   const showNext = !step.advanceOnClick && !step.advanceOnRoute && !step.advanceWhen;
+  const goNext = nextTour ? continueWithNextTour : () => advanceFrom(stepIndex);
+  const canGoBack = stepIndex > 0 && !step.disableBack;
+  const shortcutsRef = useRef({ next: undefined as (() => void) | undefined, back: undefined as (() => void) | undefined });
+  shortcutsRef.current = { next: showNext && isComplete ? goNext : undefined, back: canGoBack ? back : undefined };
+
+  // Arrow keys step through the tour. They only count while the focus is in the tooltip or on the bare page,
+  // so arrows keep working inside inputs, selects, menus and any other widget of the page.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+      const target = event.target;
+      const onBarePage = target === document.body || target === document.documentElement;
+      if (!onBarePage && !(target instanceof Node && tooltipRef.current?.contains(target))) return;
+      const action = event.key === 'ArrowRight' ? shortcutsRef.current.next : shortcutsRef.current.back;
+      if (!action) return;
+      event.preventDefault();
+      action();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, []);
   const titleId = `tour-step-${step.id}-title`;
   const contentId = `tour-step-${step.id}-content`;
 
@@ -390,7 +412,7 @@ function TourStepView({ step, stepIndex, stepCount }: Readonly<{ step: TourStep;
         </div>
         <div className="flex items-center justify-between gap-2">
           <div className="flex gap-1">
-            <Button variant="ghost" size="sm" onClick={back} disabled={stepIndex === 0 || step.disableBack}>
+            <Button variant="ghost" size="sm" onClick={back} disabled={!canGoBack} aria-keyshortcuts="ArrowLeft">
               <ChevronLeft /> Back
             </Button>
             {!isLast && (
@@ -402,7 +424,7 @@ function TourStepView({ step, stepIndex, stepCount }: Readonly<{ step: TourStep;
               {nextTour && (
                 <Button variant="ghost" size="sm" onClick={() => advanceFrom(stepIndex)} disabled={!isComplete}>Finish</Button>
               )}
-              <Button size="sm" onClick={nextTour ? continueWithNextTour : () => advanceFrom(stepIndex)} disabled={!isComplete}>
+              <Button size="sm" onClick={goNext} disabled={!isComplete} aria-keyshortcuts="ArrowRight">
                 {nextTour && <>{nextTour.title} <ChevronRight /></>}
                 {!nextTour && (isLast ? 'Finish' : <>Next <ChevronRight /></>)}
               </Button>

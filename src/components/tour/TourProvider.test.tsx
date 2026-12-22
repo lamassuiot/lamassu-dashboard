@@ -167,6 +167,36 @@ describe('TourProvider', () => {
     expect(hasCompletedTour('flow')).toBe(false);
   });
 
+  it('steps through the tour with the arrow keys, except while typing or when the step is not complete', async () => {
+    renderTour();
+    fireEvent.click(screen.getByText('Start flow'));
+    const intro = await screen.findByRole('dialog', { name: 'Intro step' });
+    fireEvent.keyDown(intro, { key: 'ArrowLeft' });
+    expect(screen.getByRole('dialog', { name: 'Intro step' })).toBeInTheDocument();
+    fireEvent.keyDown(intro, { key: 'ArrowRight', ctrlKey: true });
+    expect(screen.getByRole('dialog', { name: 'Intro step' })).toBeInTheDocument();
+    fireEvent.keyDown(intro, { key: 'ArrowRight' });
+    await screen.findByRole('dialog', { name: 'Click step' });
+    // Back works from the bare page too, since interactive steps keep the focus on the page.
+    fireEvent.keyDown(document.body, { key: 'ArrowLeft' });
+    await screen.findByRole('dialog', { name: 'Intro step' });
+
+    fireEvent.keyDown(document.body, { key: 'ArrowRight' });
+    fireEvent.click(await screen.findByText('Go'));
+    await screen.findByRole('dialog', { name: 'Value step' });
+    const input = screen.getByLabelText('Name');
+    // Arrows belong to the page's own widgets and the step is not complete yet.
+    fireEvent.keyDown(input, { key: 'ArrowRight' });
+    fireEvent.keyDown(document.body, { key: 'ArrowRight' });
+    expect(screen.getByRole('dialog', { name: 'Value step' })).toBeInTheDocument();
+    fireEvent.input(input, { target: { value: 'ok' } });
+    await waitFor(() => expect(nextButton()).toBeEnabled());
+    fireEvent.keyDown(input, { key: 'ArrowRight' });
+    expect(screen.getByRole('dialog', { name: 'Value step' })).toBeInTheDocument();
+    fireEvent.keyDown(document.body, { key: 'ArrowRight' });
+    await screen.findByRole('dialog', { name: 'Submit step' });
+  });
+
   it('keeps the completion badge when a repeat visit is skipped', async () => {
     localStorage.setItem('lamassu-tour-completed:flow', 'true');
     renderTour();
