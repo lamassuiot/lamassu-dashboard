@@ -30,6 +30,8 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { isK8sWorkloadPrincipal } from '@/lib/k8s-workload';
+import { K8sWorkloadIcon } from '@/components/authz/K8sWorkloadIcon';
 import { listPrincipals, deletePrincipal } from '@/lib/authz-api';
 import type { Principal, PrincipalFilters, PrincipalType, PrincipalSortField } from '@/types/authz';
 import { DateDisplay } from '@/components/shared/DateDisplay';
@@ -302,13 +304,16 @@ export default function PrincipalsPage() {
                 {principals.map((principal) => (
                   <TableRow key={principal.id}>
                     <TableCell className="max-w-[22rem] whitespace-normal">
-                      <Link
-                        href={principalDetailsHref(principal.id)}
-                        title={`ID: ${principal.id}`}
-                        className={cn(buttonVariants({ variant: 'link' }), 'block h-auto truncate p-0 text-left font-medium')}
-                      >
-                        {principal.name}
-                      </Link>
+                      <div className="flex items-center gap-2">
+                        {isK8sWorkloadPrincipal(principal) && <K8sWorkloadIcon />}
+                        <Link
+                          href={principalDetailsHref(principal.id)}
+                          title={`ID: ${principal.id}`}
+                          className={cn(buttonVariants({ variant: 'link' }), 'block h-auto min-w-0 truncate p-0 text-left font-medium')}
+                        >
+                          {principal.name}
+                        </Link>
+                      </div>
                       {principal.description && (
                         <p className="mt-0.5 truncate text-xs text-muted-foreground" title={principal.description}>
                           {principal.description}

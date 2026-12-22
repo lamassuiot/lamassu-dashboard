@@ -6,6 +6,8 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Checkbox } from '@/components/ui/checkbox';
 import { sileo } from '@/lib/toast';
+import { SiKubernetes } from 'react-icons/si';
+import { isK8sWorkloadPrincipal } from '@/lib/k8s-workload';
 import { Badge } from '@/components/ui/badge';
 import {
   Loader2,
@@ -570,7 +572,7 @@ function PrincipalDetailsContent() {
       ]}
     >
       <DetailHero
-        icon={principal.type === 'oidc' ? Link2 : Shield}
+        icon={isK8sWorkloadPrincipal(principal) ? SiKubernetes : principal.type === 'oidc' ? Link2 : Shield}
         title={principal.name}
         badges={principal.active
           ? <Badge dot>Active</Badge>
