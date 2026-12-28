@@ -80,13 +80,11 @@ const setDisplayTimeCookie = (displayTime: boolean): void => {
 export const IdentifierDisplayProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [mode, setModeState] = useState<IdentifierDisplayMode>('with-separators');
   const [displayTime, setDisplayTimeState] = useState<boolean>(false);
-  const [isMounted, setIsMounted] = useState(false);
 
   // Initialize from cookie on mount
   useEffect(() => {
     setModeState(getIdentifierModeFromCookie());
     setDisplayTimeState(getDisplayTimeFromCookie());
-    setIsMounted(true);
   }, []);
 
   const setMode = (newMode: IdentifierDisplayMode) => {
@@ -108,11 +106,6 @@ export const IdentifierDisplayProvider: React.FC<{ children: ReactNode }> = ({ c
     const newDisplayTime = !displayTime;
     setDisplayTime(newDisplayTime);
   };
-
-  // Avoid hydration mismatch by not rendering until mounted
-  if (!isMounted) {
-    return <>{children}</>;
-  }
 
   return (
     <IdentifierDisplayContext.Provider value={{ mode, setMode, toggleMode, displayTime, setDisplayTime, toggleDisplayTime }}>
